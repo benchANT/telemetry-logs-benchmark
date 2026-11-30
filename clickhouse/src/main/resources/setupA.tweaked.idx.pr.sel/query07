@@ -1,0 +1,24 @@
+-- setupA.tweaked.idx.pr.sel: query07 of setupA.tweaked.idx.pr (with parallel replicas)
+SELECT
+  EGroup[1] as ExceptionType, 
+  EGroup[2] as ExceptionMessage, 
+  count(*) as Count
+FROM (
+  select
+    extractGroups(Message, '(?s)^Exception=(.*?);.*?Message=(.*?);') as EGroup
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Level = 'Error'
+    and startsWithCaseInsensitiveUTF8(Message, 'exception')
+)
+group by
+  ExceptionType,
+  ExceptionMessage
+order by
+  Count desc
+limit 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

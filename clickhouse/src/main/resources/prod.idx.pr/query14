@@ -1,0 +1,27 @@
+-- prod.idx.pr: query14 of prod.idx with parallel replicas
+-- prod.min: Properties is JSON; fields are read as subcolumns (a missing field gives NULL, as JSONExtract), the
+-- duration is the integer in microseconds computed at ingestion (ingest_17.sql, same arithmetic as setupA's parser)
+select
+  Source,
+  max(CompressedSize / (DurationUs / 1000000)) as DownloadRate
+from (
+  select
+    Source,
+    Properties.compressedSize::Nullable(UInt64) as CompressedSize,
+    Properties.downloadDuration::Nullable(Int64) as DurationUs
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Component = 'DOWNLOADER'
+)
+group by
+  Source
+-- KQL top sorts descending with nulls last. NULLS LAST is also ClickHouse's default
+-- (values, then NaN, then NULL); it is written out to make the intent explicit.
+order by
+  DownloadRate desc nulls last
+limit 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

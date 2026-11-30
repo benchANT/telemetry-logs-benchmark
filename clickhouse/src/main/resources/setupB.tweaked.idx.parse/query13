@@ -1,0 +1,23 @@
+-- Test query, deliberately different result: Q13 of setupB.tweaked.idx with the same filter, field reads and duration
+-- parsing, but one global aggregate instead of the group by Source and the quantiles. The aggregate keeps the parsed
+-- value in use; the counts show how many rows reach the parse and how many of them have a duration
+SELECT
+  count() as Rows,
+  countIf(DurationUs is not null) as Parsed,
+  max(RowCount) as MaxRowCount,
+  max(DurationUs) as MaxDurationUs
+FROM (
+  SELECT
+    Properties.rowCount::Nullable(UInt64) as RowCount,
+    extractGroups(ifNull(Properties.duration.:String, ''), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+    if(empty(G), NULL,
+      (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+      + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as DurationUs
+  FROM logs
+  WHERE Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 6 HOUR
+    and startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent')
+    and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+    and hasAnyTokens(lower(toString(Properties)), 'parquet')
+);

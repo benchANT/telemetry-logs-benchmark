@@ -33,6 +33,43 @@ mvn -pl com.benchant.telemetry-benchmark:clickhouse-binding -am package -DskipTe
 The module produces `clickhouse/target/clickhouse-binding-<version>.jar`. The query sets
 and the schema/ingest files under `src/main/resources` are packaged into the jar.
 
+## Query sets
+
+All query sets live under `src/main/resources/<set>/` as `query01`-`query19` plus a
+`README.md` that describes the set. Overview:
+
+| Query set | Origin and what changed | Details |
+|---|---|---|
+| [`setupA`](src/main/resources/setupA/README.md) | Base port, semantically equivalent to the ADX queries of the original benchmark; `Properties` as `String` | [README](src/main/resources/setupA/README.md) |
+| `setupA.token` (+ `.pre`, `.ci`, `.tweak`) | `setupA` with KQL `has` as `hasAnyTokens` instead of a regex; variants of the term search | [README](src/main/resources/setupA.token/README.md) |
+| `setupA.tweaked` (+ `.idx`, `.parse`, `.noparse`, `.pr`, `.pr.sel`) | Fastest measured version per query; `.idx` for the table with the text index; `.parse`/`.noparse` measure the duration-parsing cost; `.pr`/`.pr.sel` with parallel replicas | [README](src/main/resources/setupA.tweaked/README.md) |
+| `setupA.pr` (+ `.auto`) | `setupA` on the plain table with parallel replicas (explicit / automatic mode) | [README](src/main/resources/setupA.pr/README.md) |
+| `setupB.tweaked.idx` (+ `.2`, `.parse`, `.noparse`) | `Properties` as `JSON` with the text index; `.2` changes one query | [README](src/main/resources/setupB.tweaked.idx/README.md) |
+| [`prod.min`](src/main/resources/prod.min/README.md) (+ `.noidx`) | `setupA` changed only as far as the JSON type requires; `.noidx` runs with all data-skipping indexes off | [README](src/main/resources/prod.min/README.md) |
+| [`prod.idx`](src/main/resources/prod.idx/README.md) (+ `.noidx`, `.pr`) | `prod.min` rewritten so that the queries can use the indexes (5 term searches, 9 prefix filters, 1 substring search); `.noidx` with indexes off, `.pr` with parallel replicas. `prod.min` runs the plain queries on the indexed tables, `prod.idx` the rewrite that uses the indexes | [README](src/main/resources/prod.idx/README.md) |
+
+## Schema and ingest files
+
+`src/main/resources` holds table definitions and loads as **pairs**: `schema_NN.sql`
+creates a database and its `logs` table, `ingest_NN.sql` loads the data. `ingest_00.sql`
+is the base load from S3 (one `INSERT` per day; `<data-url>`: see the file); the other ingests copy
+from the base table (`INSERT ... SELECT`), the `*_insert_by_time` tables ordered by
+`Timestamp`. All tables are partitioned by day
+(`toYYYYMMDD(Timestamp)`) with `Timestamp DateTime64(7)`. Compact overview:
+
+| Schema | Table | Ordering key | Indexes | `Properties` |
+|---|---|---|---|---|
+| `schema_00` | `basic.logs` | none | no | String |
+| `schema_01` | `basic_insert_by_time.logs` | none (loaded in time order) | no | String |
+| `schema_02`–`04` | `order_{hour,level,source}_insert_by_time.logs` | hour / Level / Source | no | String |
+| `schema_05`/`06` | `order_{level_source,source_level}_insert_by_time.logs` | (Level, Source) / (Source, Level) | no | String |
+| `schema_07`–`10` | `order_..._insert_shuffled.logs` | (Level, Source) / (Level, Source, hour) / (Level, hour, Source) / (hour, Level, Source); rows of each day loaded in pseudo-random order | no | String |
+| `schema_11`/`12` | `order_{level_source_hour,source_level_hour}_insert_by_time.logs` | (Level, Source, hour) / (Source, Level, hour) | no | String |
+| `schema_13`/`14` | `..._message_idx_insert_by_time.logs` | as 12 / 11 | text index on `lower(Message)` | String |
+| `schema_15`/`16` | `..._message_idx_json[_2]_insert_by_time.logs` | as 11 | `lower(Message)` (+ `lower(toString(Properties))` only in 15) | JSON |
+| `schema_17` | `production_json_idx.logs` | none | text index on all 7 text columns, added after load (part 2 of the file) | JSON |
+| `schema_18` | `production_json_dataidx.logs` | none | minmax on `Timestamp`, set on `Source` and `Level`, Bloom filter on `ClientRequestId`, text indexes on `lower(Message)` and `lower(toString(Properties))`; added after load | JSON |
+
 ## Configuration parameters
 
 | Parameter | Description |

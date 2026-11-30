@@ -1,0 +1,19 @@
+-- setupA.tweaked.idx.pr: query12 of setupA.tweaked.idx with parallel replicas
+-- KQL dcount() is a HyperLogLog estimate, but at its default accuracy it counts exactly up to 1000 distinct values (KQL docs).
+-- In ClickHouse, count(distinct ...) is implemented by uniqExact by default (setting count_distinct_implementation) and is exact.
+-- The hourly cardinality in this window stays well below 1000, so both return the same values.
+select
+  toStartOfHour(Timestamp) as bin,
+  count(distinct ClientRequestId) as dcount 
+from 
+  logs 
+where 
+  Timestamp between
+    toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+    and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 6 HOUR
+  and Level = 'Error' 
+group by 
+  bin 
+order by 
+  bin
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

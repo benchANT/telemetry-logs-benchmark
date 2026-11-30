@@ -1,0 +1,47 @@
+-- setupA.tweaked.idx.pr: query17 of setupA.tweaked.idx with parallel replicas
+-- One pass over the window instead of a self-join of two scans (a CTE is inlined at each reference): command and
+-- completion rows are read together and grouped per ClientRequestId into the distinct tables of the commands and
+-- the sum of rowCount of the completions; each request's sum then counts once for each of its tables, as each
+-- completion row counts once per joined distinct (ClientRequestId, icTable) pair in the join. Requests without
+-- completion rows are dropped (having), requests without command rows produce no rows in the array join, as in the
+-- inner join.
+-- Command rows parse '{}' instead of their Properties, so their Rows is NULL, which sum ignores
+select
+  icTable,
+  sum(RequestRows) as TotalRows
+from (
+  select
+    ClientRequestId,
+    groupUniqArrayIf(CmdTable, IsCommand) as icTables,
+    sum(Rows) as RequestRows,
+    countIf(not IsCommand) as Completions
+  from (
+    select
+      ClientRequestId,
+      startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand') as IsCommand,
+      extract(Message, '(?s)^\\$\\$IngestionCommand table=(.*?) ') as CmdTable,
+      JSONExtract(if(IsCommand, '{}', Properties), 'rowCount', 'Nullable(UInt64)') as Rows
+    from
+      logs
+    where
+      Timestamp between
+        toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+        and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+      and Source = 'IMAGINEFIRST0'
+      and (startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand')
+        or startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent'))
+  )
+  group by
+    ClientRequestId
+  having
+    Completions > 0
+)
+array join
+  icTables as icTable
+group by
+  icTable
+-- KQL top sorts descending with nulls last; NULLS LAST is also ClickHouse's default
+order by
+  TotalRows desc nulls last
+limit 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

@@ -1,0 +1,25 @@
+-- prod.idx.noidx: query04 of prod.idx with all data-skipping indexes switched off (use_skip_indexes = 0)
+-- prod.min: Properties is JSON; the term search runs on its text form, toString(Properties)
+-- prod.idx: term search with hasAnyTokens on lower(<column>); the text indexes on lower(Message) and
+-- lower(toString(Properties)) match these expressions, the indexes on the five other (plain) columns don't
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    toDateTime64('2014-03-08 03:00:00', 6, 'UTC')
+    and toDateTime64('2014-03-08 03:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+  and (
+    hasAnyTokens(lower(Source), 'internal')
+    or hasAnyTokens(lower(Node), 'internal')
+    or hasAnyTokens(lower(Level), 'internal')
+    or hasAnyTokens(lower(Component), 'internal')
+    or hasAnyTokens(lower(ClientRequestId), 'internal')
+    or hasAnyTokens(lower(Message), 'internal')
+    or hasAnyTokens(lower(toString(Properties)), 'internal')
+  )
+order by
+  Timestamp desc
+limit 1000
+SETTINGS use_skip_indexes = 0;

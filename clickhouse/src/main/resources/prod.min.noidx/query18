@@ -1,0 +1,53 @@
+-- prod.min.noidx: query18 of prod.min with all data-skipping indexes switched off (use_skip_indexes = 0)
+-- prod.min: Properties is JSON; fields are read as subcolumns (rowCount NULL if missing, as JSONExtract; format ''
+-- if missing or not a string, as JSONExtractString)
+with Data as (
+  select
+    *
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+    and Source = 'IMAGINEFIRST0'
+),
+Data2 as (
+  select
+    distinct extract(Message, '(?s)^\\$\\$IngestionCommand table=(.*?) ') as icTable,
+    ClientRequestId
+  from
+    Data
+  where
+    startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand')
+)
+select
+  Format,
+  icTable,
+  RowCount
+from (
+  select
+    *,
+    -- KQL top-nested keeps the tables with the highest Rows per Format; its null placement is not
+    -- documented, NULLS LAST follows KQL top (and is ClickHouse's default)
+    row_number() over (partition by Format order by RowCount desc nulls last) as rownum
+  from (
+    select
+      ifNull(l.Properties.format.:String, '') as Format,
+      icTable,
+      sum(l.Properties.rowCount::Nullable(UInt64)) as RowCount
+    from
+      Data l
+    inner join
+      Data2 d
+      on l.ClientRequestId = d.ClientRequestId
+    where
+      startsWithCaseInsensitiveUTF8(l.Message, 'IngestionCompletionEvent')
+    group by
+      Format,
+      icTable
+  )
+)
+where
+  rownum <= 10
+SETTINGS use_skip_indexes = 0;

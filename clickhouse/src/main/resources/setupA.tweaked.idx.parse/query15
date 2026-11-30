@@ -1,0 +1,22 @@
+-- Test query, deliberately different result: Q15 of setupA.tweaked.idx with the same filter and duration parsing, but
+-- one global aggregate instead of the 5-minute bins per Node and the top 10 nodes. The aggregate keeps the parsed
+-- value in use; the counts show how many rows reach the parse and how many of them have a duration
+select
+  count() as Rows,
+  countIf(CpuTimeUs is not null) as Parsed,
+  max(CpuTimeUs) as MaxCpuTimeUs
+from (
+  select
+    extractGroups(JSONExtractString(Properties, 'cpuTime'), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+    if(empty(G), NULL,
+      (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+      + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as CpuTimeUs
+  from
+    logs
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 5 DAY
+    and startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent')
+);

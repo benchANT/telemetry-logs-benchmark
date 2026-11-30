@@ -1,0 +1,31 @@
+-- prod.min: Properties is JSON; fields are read as subcolumns (a missing field gives NULL, as JSONExtract), the
+-- duration is the integer in microseconds computed at ingestion (ingest_17.sql, same arithmetic as setupA's
+-- parser), and the term search runs on the text form, toString(Properties)
+-- prod.idx: term search with hasAnyTokens on lower(toString(Properties)) and prefix filter as startsWith on
+-- lower(Message), the expressions of the text indexes idx_properties_lower and idx_message_lower
+SELECT
+  Source,
+  MaxRowCount,
+  Durations[intDiv(50 * length(Durations) + 99, 100)] / 1000000 as P50,
+  Durations[intDiv(90 * length(Durations) + 99, 100)] / 1000000 as P90,
+  Durations[intDiv(95 * length(Durations) + 99, 100)] / 1000000 as P95
+FROM (
+  SELECT
+    Source,
+    max(RowCount) as MaxRowCount,
+    arraySort(groupArray(DurationUs)) as Durations
+  FROM (
+    SELECT
+      Source,
+      Properties.rowCount::Nullable(UInt64) as RowCount,
+      Properties.duration::Nullable(Int64) as DurationUs
+    FROM logs
+    WHERE Timestamp between
+        toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+        and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 6 HOUR
+      and startsWith(lower(Message), 'ingestioncompletionevent')
+      and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+      and hasAnyTokens(lower(toString(Properties)), 'parquet')
+  )
+  GROUP BY Source
+);
