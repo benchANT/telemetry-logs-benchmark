@@ -1,0 +1,52 @@
+with Parsed as (
+  select
+    Node,
+    Timestamp,
+    PARSE_JSON(Properties):cpuTime as cpuTimeString
+  from 
+    logs_c
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between 
+      to_timestamp('2014-03-08 12:00:00')
+      and timestampadd(day, 5, timestamp '2014-03-08 12:00:00')
+    and Message ILIKE 'ingestioncompletionevent%'
+), 
+MyEvents as (
+  select
+    Node,
+    Timestamp,
+    case when startswith(cpuTimeString, '1.') 
+      then timediff(microsecond, to_time('00:00:00'), to_time(regexp_replace(cpuTimeString, '^1\\.(.*)', '\\1', 1, 1, 'm'))) / 1000000 + 24*3600
+      else timediff(microsecond, to_time('00:00:00'), to_time(regexp_replace(cpuTimeString, '^1\\.(.*)', '\\1', 1, 1, 'm'))) / 1000000
+    end as CpuSeconds
+  from
+    Parsed
+), 
+TopNodesByCPU as (
+  select
+    Node,
+    max(CpuSeconds) as MaxCPU
+  from 
+    MyEvents
+  group by
+    Node
+  order by
+    MaxCPU desc nulls last,
+    Node desc nulls last
+  limit 10
+  ) 
+select
+  time_slice(Timestamp, 5, 'MINUTE', 'START') as time_bin,
+  Node,
+  avg(CpuSeconds) as AverageProcessTimeInSeconds 
+from 
+  MyEvents 
+where 
+  Node in (select Node from TopNodesByCPU) 
+group by
+  time_bin,
+  Node 
+order by
+  time_bin
+;

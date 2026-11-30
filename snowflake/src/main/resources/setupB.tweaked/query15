@@ -1,0 +1,50 @@
+with Parsed as (
+  select
+    Node,
+    Timestamp,
+    Properties:cpuTime::string as cpuTimeString
+  from 
+    logs_c
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between 
+      to_timestamp('2014-03-08 12:00:00')
+      and timestampadd(day, 5, timestamp '2014-03-08 12:00:00')
+    and Message ILIKE 'ingestioncompletionevent%'
+), 
+MyEvents as (
+  select
+    Node,
+    Timestamp,
+    timediff(microsecond, to_time('00:00:00'), to_time(iff(startswith(cpuTimeString, '1.'), substr(cpuTimeString, 3), cpuTimeString))) / 1000000
+      + iff(startswith(cpuTimeString, '1.'), 24*3600, 0) as CpuSeconds
+  from
+    Parsed
+), 
+TopNodesByCPU as (
+  select
+    Node,
+    max(CpuSeconds) as MaxCPU
+  from 
+    MyEvents
+  group by
+    Node
+  order by
+    MaxCPU desc nulls last,
+    Node desc nulls last
+  limit 10
+  ) 
+select
+  time_slice(Timestamp, 5, 'MINUTE', 'START') as time_bin,
+  Node,
+  avg(CpuSeconds) as AverageProcessTimeInSeconds 
+from 
+  MyEvents 
+where 
+  Node in (select Node from TopNodesByCPU) 
+group by
+  time_bin,
+  Node 
+order by
+  time_bin
+;

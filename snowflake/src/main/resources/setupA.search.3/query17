@@ -1,0 +1,49 @@
+select
+  icTable,
+  sum(RequestRows) as TotalRows
+from (
+  select distinct
+    ClientRequestId,
+    icTable,
+    RequestRows
+  from (
+    select
+      ClientRequestId,
+      IsCommand,
+      icTable,
+      sum(CompletionRows) over (partition by ClientRequestId) as RequestRows,
+      sum(iff(IsCommand, 0, 1)) over (partition by ClientRequestId) as Completions
+    from (
+      select
+        ClientRequestId,
+        IsCommand,
+        iff(IsCommand, regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1), null) as icTable,
+        cast(PARSE_JSON(iff(IsCommand, '{}', Properties)):rowCount as int) as CompletionRows
+      from (
+        select
+          ClientRequestId,
+          Message,
+          Properties,
+          Message ILIKE '$$ingestioncommand%' as IsCommand
+        from
+          logs_c
+        where
+          Timestamp between
+            to_timestamp('2014-03-08 12:00:00')
+            and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+          and Source = 'IMAGINEFIRST0'
+          and ClientRequestId is not null
+          and (Message ILIKE '$$ingestioncommand%' or Message ILIKE 'ingestioncompletionevent%')
+      )
+    )
+  )
+  where
+    IsCommand
+    and Completions > 0
+)
+group by
+  icTable
+order by
+  TotalRows desc nulls last
+limit 10
+;

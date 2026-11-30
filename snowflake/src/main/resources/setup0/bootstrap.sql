@@ -1,0 +1,11 @@
+create or replace TABLE <tablename>  
+cluster by (Timestamp, Level, Source, Node, Component)( 
+    TIMESTAMP TIMESTAMP_NTZ(9), 
+    SOURCE VARCHAR(16777216), 
+    NODE VARCHAR(16777216), 
+    LEVEL VARCHAR(16777216), 
+    COMPONENT VARCHAR(16777216), 
+    CLIENTREQUESTID VARCHAR(16777216), 
+    MESSAGE VARCHAR(16777216), 
+    PROPERTIES VARIANT 
+); 
