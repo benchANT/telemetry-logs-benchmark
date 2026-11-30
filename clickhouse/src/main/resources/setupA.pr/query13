@@ -1,0 +1,31 @@
+-- setupA.pr: query13 of setupA with parallel replicas
+SELECT
+  Source,
+  MaxRowCount,
+  Durations[intDiv(50 * length(Durations) + 99, 100)] / 1000000 as P50,
+  Durations[intDiv(90 * length(Durations) + 99, 100)] / 1000000 as P90,
+  Durations[intDiv(95 * length(Durations) + 99, 100)] / 1000000 as P95
+FROM (
+  SELECT
+    Source,
+    max(RowCount) as MaxRowCount,
+    arraySort(groupArray(DurationUs)) as Durations
+  FROM (
+    SELECT
+      Source,
+      JSONExtract(Properties, 'rowCount', 'Nullable(UInt64)') as RowCount,
+      extractGroups(JSONExtractString(Properties, 'duration'), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+      if(empty(G), NULL,
+        (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+        + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as DurationUs
+    FROM logs
+    WHERE Timestamp between
+        toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+        and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 6 HOUR
+      and startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent')
+      and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+      and match(Properties, '(?i)\\bparquet\\b')
+  )
+  GROUP BY Source
+)
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

@@ -1,0 +1,20 @@
+-- Test query, deliberately different result: as setupB.tweaked.idx.parse (Q14's filter and field reads, one global
+-- aggregate), but the duration text is only read from its subcolumn, not parsed. The aggregate keeps the text in use;
+-- the counts show how many rows reach the read and how many of them have a duration
+select
+  count() as Rows,
+  countIf(DurationText != '') as WithDuration,
+  max(CompressedSize) as MaxCompressedSize,
+  max(length(DurationText)) as MaxDurationLength
+from (
+  select
+    Properties.compressedSize::Nullable(UInt64) as CompressedSize,
+    ifNull(Properties.downloadDuration.:String, '') as DurationText
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Component = 'DOWNLOADER'
+);

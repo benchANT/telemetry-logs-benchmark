@@ -1,0 +1,41 @@
+-- One pass over the window instead of a self-join of two scans (a CTE is inlined at each reference), and no join:
+-- per Path, the inner join produces Downloads x Completions pairs, and the filter on different ClientRequestIds
+-- removes the pairs of the same request, i.e. the sum of D x C over the requests on that Path. The count is
+-- therefore the sum over all paths of Downloads * Completions - SameRequestPairs. Messages without 'path:' get
+-- Path '' and are paired with each other, as '' = '' matches in the join; an empty input gives 0, as count(*)
+select
+  sum(Downloads * Completions - SameRequestPairs) as Count
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      countIf(IsDownload) as D,
+      countIf(not IsDownload) as C
+    from (
+      select
+        startsWithCaseInsensitiveUTF8(Message, 'Downloading file path:') as IsDownload,
+        extract(Message, '(?s)path:(.*)') as Path,
+        ClientRequestId
+      from
+        logs
+      where
+        Timestamp between
+          toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+          and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+        and Source in ('IMAGINEFIRST0')
+        and (startsWithCaseInsensitiveUTF8(Message, 'Downloading file path:')
+          or startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent'))
+    )
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+);

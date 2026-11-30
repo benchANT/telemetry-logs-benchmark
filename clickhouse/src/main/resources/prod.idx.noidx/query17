@@ -1,0 +1,40 @@
+-- prod.idx.noidx: query17 of prod.idx with all data-skipping indexes switched off (use_skip_indexes = 0)
+-- prod.min: Properties is JSON; rowCount is read as a subcolumn (NULL if missing, as JSONExtract)
+-- prod.idx: prefix filters as startsWith on lower(Message), the expression of the text index idx_message_lower
+with Data as (
+  select
+    *
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+    and Source = 'IMAGINEFIRST0'
+),
+Data2 as (
+  select
+    distinct extract(Message, '(?s)^\\$\\$IngestionCommand table=(.*?) ') as icTable,
+    ClientRequestId
+  from
+    Data
+  where
+    startsWith(lower(Message), '$$ingestioncommand')
+)
+select
+  icTable,
+  sum(l.Properties.rowCount::Nullable(UInt64)) as TotalRows
+from
+  Data l
+inner join
+  Data2 d
+  on l.ClientRequestId = d.ClientRequestId
+where
+  startsWith(lower(l.Message), 'ingestioncompletionevent')
+group by
+  icTable
+-- KQL top sorts descending with nulls last; NULLS LAST is also ClickHouse's default
+order by
+  TotalRows desc nulls last
+limit 10
+SETTINGS use_skip_indexes = 0;

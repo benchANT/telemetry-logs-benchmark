@@ -1,0 +1,22 @@
+-- setupA.pr.auto: query04 of setupA with automatic parallel replicas
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    toDateTime64('2014-03-08 03:00:00', 6, 'UTC')
+    and toDateTime64('2014-03-08 03:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+  and (
+    match(Source, '(?i)\\bInternal\\b')
+    or match(Node, '(?i)\\bInternal\\b')
+    or match(Level, '(?i)\\bInternal\\b')
+    or match(Component, '(?i)\\bInternal\\b')
+    or match(ClientRequestId, '(?i)\\bInternal\\b')
+    or match(Message, '(?i)\\bInternal\\b')
+    or match(Properties, '(?i)\\bInternal\\b')
+  )
+order by
+  Timestamp desc
+limit 1000
+SETTINGS enable_parallel_replicas = 1, automatic_parallel_replicas_mode = 1, parallel_replicas_local_plan = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

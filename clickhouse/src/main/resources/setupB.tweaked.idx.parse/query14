@@ -1,0 +1,23 @@
+-- Test query, deliberately different result: Q14 of setupB.tweaked.idx with the same filter, field reads and duration
+-- parsing, but one global aggregate instead of the group by Source and the top 10. The aggregate keeps the parsed
+-- value in use; the counts show how many rows reach the parse and how many of them have a duration
+select
+  count() as Rows,
+  countIf(DurationUs is not null) as Parsed,
+  max(CompressedSize) as MaxCompressedSize,
+  max(DurationUs) as MaxDurationUs
+from (
+  select
+    Properties.compressedSize::Nullable(UInt64) as CompressedSize,
+    extractGroups(ifNull(Properties.downloadDuration.:String, ''), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+    if(empty(G), NULL,
+      (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+      + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as DurationUs
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Component = 'DOWNLOADER'
+);

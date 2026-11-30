@@ -1,0 +1,28 @@
+-- setupA.pr: query14 of setupA with parallel replicas
+select
+  Source,
+  max(CompressedSize / (DurationUs / 1000000)) as DownloadRate
+from (
+  select
+    Source,
+    JSONExtract(Properties, 'compressedSize', 'Nullable(UInt64)') as CompressedSize,
+    extractGroups(JSONExtractString(Properties, 'downloadDuration'), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+    if(empty(G), NULL,
+      (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+      + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as DurationUs
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Component = 'DOWNLOADER'
+)
+group by
+  Source
+-- KQL top sorts descending with nulls last. NULLS LAST is also ClickHouse's default
+-- (values, then NaN, then NULL); it is written out to make the intent explicit.
+order by
+  DownloadRate desc nulls last
+limit 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

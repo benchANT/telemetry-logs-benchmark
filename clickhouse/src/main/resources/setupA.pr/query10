@@ -1,0 +1,24 @@
+-- setupA.pr: query10 of setupA with parallel replicas
+select 
+  Component, 
+  Level,
+  Node,
+  ClientRequestId,
+  count(*) as Count 
+from 
+  logs 
+where 
+  Timestamp between 
+    toDateTime64('2014-03-08 00:00:00', 6, 'UTC')
+    and toDateTime64('2014-03-08 00:00:00', 6, 'UTC') + INTERVAL 3 DAY
+  and Source = 'IMAGINEFIRST0'
+  and match(Message, '(?i)\\bdownloaded\\b')
+group by 
+  Component, 
+  Level,
+  Node,
+  ClientRequestId 
+order by 
+  Count desc 
+limit 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default'; 

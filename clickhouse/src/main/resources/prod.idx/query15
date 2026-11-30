@@ -1,0 +1,44 @@
+-- prod.min: Properties is JSON; cpuTime is read as a subcolumn (NULL if missing), the integer in microseconds computed
+-- at ingestion (ingest_17.sql, same arithmetic as setupA's parser)
+-- prod.idx: prefix filter as startsWith on lower(Message), the expression of the text index idx_message_lower
+with Data as (
+  select
+    Timestamp,
+    Node,
+    Properties.cpuTime::Nullable(Int64) as CpuTimeUs
+  from
+    logs
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 5 DAY
+    and startsWith(lower(Message), 'ingestioncompletionevent')
+),
+TopNodesByCPU as (
+  select
+    Node,
+    max(CpuTimeUs) as MaxCPU
+  from
+    Data
+  group by
+    Node
+  -- KQL order by ... desc puts nulls last; NULLS LAST is also ClickHouse's default
+  order by
+    MaxCPU desc nulls last,
+    Node desc
+  limit 10
+)
+select
+  toStartOfFiveMinutes(Timestamp) as bin,
+  Node,
+  avg(CpuTimeUs) / 1000000 as AverageProcessTimeInSeconds
+from
+  Data
+where
+  Node in (select Node from TopNodesByCPU)
+group by
+  bin,
+  Node
+order by
+  bin;

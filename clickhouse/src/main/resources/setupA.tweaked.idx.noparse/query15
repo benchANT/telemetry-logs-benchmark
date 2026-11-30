@@ -1,0 +1,19 @@
+-- Test query, deliberately different result: as setupA.tweaked.idx.parse (Q15's filter, one global aggregate), but the
+-- duration text is only extracted from Properties, not parsed. The aggregate keeps the text in use; the counts show
+-- how many rows reach the extraction and how many of them have a duration
+select
+  count() as Rows,
+  countIf(DurationText != '') as WithDuration,
+  max(length(DurationText)) as MaxDurationLength
+from (
+  select
+    JSONExtractString(Properties, 'cpuTime') as DurationText
+  from
+    logs
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 5 DAY
+    and startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent')
+);

@@ -1,0 +1,25 @@
+-- prod.idx.noidx: query07 of prod.idx with all data-skipping indexes switched off (use_skip_indexes = 0)
+-- prod.idx: prefix filter as startsWith on lower(Message), the expression of the text index idx_message_lower
+SELECT
+  EGroup[1] as ExceptionType, 
+  EGroup[2] as ExceptionMessage, 
+  count(*) as Count
+FROM (
+  select
+    extractGroups(Message, '(?s)^Exception=(.*?);.*?Message=(.*?);') as EGroup
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+    and Level = 'Error'
+    and startsWith(lower(Message), 'exception')
+)
+group by
+  ExceptionType,
+  ExceptionMessage
+order by
+  Count desc
+limit 10
+SETTINGS use_skip_indexes = 0;

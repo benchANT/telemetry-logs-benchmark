@@ -1,0 +1,38 @@
+-- setupA.pr.auto: query17 of setupA with automatic parallel replicas
+with Data as (
+  select
+    *
+  from
+    logs
+  where
+    Timestamp between
+      toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+      and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+    and Source = 'IMAGINEFIRST0'
+),
+Data2 as (
+  select
+    distinct extract(Message, '(?s)^\\$\\$IngestionCommand table=(.*?) ') as icTable,
+    ClientRequestId
+  from
+    Data
+  where
+    startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand')
+)
+select
+  icTable,
+  sum(JSONExtract(l.Properties, 'rowCount', 'Nullable(UInt64)')) as TotalRows
+from
+  Data l
+inner join
+  Data2 d
+  on l.ClientRequestId = d.ClientRequestId
+where
+  startsWithCaseInsensitiveUTF8(l.Message, 'IngestionCompletionEvent')
+group by
+  icTable
+-- KQL top sorts descending with nulls last; NULLS LAST is also ClickHouse's default
+order by
+  TotalRows desc nulls last
+limit 10
+SETTINGS enable_parallel_replicas = 1, automatic_parallel_replicas_mode = 1, parallel_replicas_local_plan = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

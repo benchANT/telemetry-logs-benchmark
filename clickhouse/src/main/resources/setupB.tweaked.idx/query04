@@ -1,0 +1,22 @@
+-- Properties is JSON: the term search runs on its text form. hasTokenCaseInsensitive doesn't use the text index on
+-- lower(toString(Properties)), so the query condition cache keeps working, as for Message in setupA.tweaked.idx
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    toDateTime64('2014-03-08 03:00:00', 6, 'UTC')
+    and toDateTime64('2014-03-08 03:00:00', 6, 'UTC') + INTERVAL 1 HOUR
+  and (
+    hasTokenCaseInsensitive(Source, 'internal')
+    or hasTokenCaseInsensitive(Node, 'internal')
+    or hasTokenCaseInsensitive(Level, 'internal')
+    or hasTokenCaseInsensitive(Component, 'internal')
+    or hasTokenCaseInsensitive(ClientRequestId, 'internal')
+    or hasTokenCaseInsensitive(Message, 'internal')
+    or hasTokenCaseInsensitive(toString(Properties), 'internal')
+  )
+order by
+  Timestamp desc
+limit 1000;

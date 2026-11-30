@@ -1,0 +1,40 @@
+-- One pass over the window instead of two: count per Level and Node once, then keep the rows of the 10 nodes
+-- with the most Error rows. Nodes without Error rows are excluded, as in ADX's top_nodes; ties at the 10th node
+-- are broken by Node (KQL's choice among tied nodes is arbitrary).
+select
+  Level,
+  Node,
+  Count
+from (
+  select
+    Level,
+    Node,
+    Count,
+    NodeErrors,
+    dense_rank() over (order by NodeErrors desc, Node) as NodeRank
+  from (
+    select
+      Level,
+      Node,
+      Count,
+      sum(if(Level = 'Error', Count, 0)) over (partition by Node) as NodeErrors
+    from (
+      select
+        Level,
+        Node,
+        count(*) as Count
+      from
+        logs
+      where
+        Timestamp between
+          toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+          and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 6 HOUR
+      group by
+        Level,
+        Node
+    )
+  )
+)
+where
+  NodeErrors > 0
+  and NodeRank <= 10;

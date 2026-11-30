@@ -1,0 +1,55 @@
+-- setupA.tweaked.idx.pr.sel: query15 of setupA.tweaked.idx.pr (with parallel replicas)
+-- One pass over the window instead of two (a CTE is inlined at each reference): average and maximum per bin and
+-- Node are computed once; the maximum per Node is the maximum of its bin maxima, and dense_rank over
+-- (NodeMaxCPU desc nulls last, Node desc) numbers the nodes as KQL's order by MaxCPU desc, Node desc, so
+-- NodeRank <= 10 keeps the same 10 nodes as take 10.
+select
+  bin,
+  Node,
+  AverageProcessTimeInSeconds
+from (
+  select
+    bin,
+    Node,
+    AverageProcessTimeInSeconds,
+    dense_rank() over (order by NodeMaxCPU desc nulls last, Node desc) as NodeRank
+  from (
+    select
+      bin,
+      Node,
+      AverageProcessTimeInSeconds,
+      max(BinMaxCPU) over (partition by Node) as NodeMaxCPU
+    from (
+      select
+        toStartOfFiveMinutes(Timestamp) as bin,
+        Node,
+        avg(CpuTimeUs) / 1000000 as AverageProcessTimeInSeconds,
+        max(CpuTimeUs) as BinMaxCPU
+      from (
+        select
+          Timestamp,
+          Node,
+          extractGroups(JSONExtractString(Properties, 'cpuTime'), '^(?:(\\d+)\\.)?(\\d+):(\\d+):(\\d+)(?:\\.(\\d+))?$') as G,
+          if(empty(G), NULL,
+            (((toInt64OrZero(G[1]) * 24 + toInt64OrZero(G[2])) * 60 + toInt64OrZero(G[3])) * 60 + toInt64OrZero(G[4])) * 1000000
+            + toInt64OrZero(substring(concat(G[5], '000000'), 1, 6))) as CpuTimeUs
+        from
+          logs
+        where
+          Source = 'IMAGINEFIRST0'
+          and Timestamp between
+            toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+            and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 5 DAY
+          and startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent')
+      )
+      group by
+        bin,
+        Node
+    )
+  )
+)
+where
+  NodeRank <= 10
+order by
+  bin
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';

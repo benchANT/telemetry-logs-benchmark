@@ -1,0 +1,60 @@
+-- setupA.tweaked.idx.pr: query18 of setupA.tweaked.idx with parallel replicas
+-- One pass over the window instead of a self-join of two scans (a CTE is inlined at each reference): command and
+-- completion rows are read together and grouped per ClientRequestId into the distinct tables of the commands and
+-- the (Format, rowCount) pairs of the completions; two array joins (the first is the outer loop) expand each
+-- request into distinct tables x completion rows, which are the rows of the inner join. A request without
+-- commands or completions has an empty array and produces no rows, as in the inner join.
+-- Command rows parse '{}' instead of their Properties; their pairs are not collected
+select
+  Format,
+  icTable,
+  RowCount
+from (
+  select
+    *,
+    -- KQL top-nested keeps the tables with the highest Rows per Format; its null placement is not
+    -- documented, NULLS LAST follows KQL top (and is ClickHouse's default)
+    row_number() over (partition by Format order by RowCount desc nulls last) as rownum
+  from (
+    select
+      Completion.1 as Format,
+      icTable,
+      sum(Completion.2) as RowCount
+    from (
+      select
+        ClientRequestId,
+        groupUniqArrayIf(CmdTable, IsCommand) as icTables,
+        groupArrayIf((Format, Rows), not IsCommand) as Completions
+      from (
+        select
+          ClientRequestId,
+          startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand') as IsCommand,
+          extract(Message, '(?s)^\\$\\$IngestionCommand table=(.*?) ') as CmdTable,
+          if(IsCommand, '{}', Properties) as P,
+          JSONExtractString(P, 'format') as Format,
+          JSONExtract(P, 'rowCount', 'Nullable(UInt64)') as Rows
+        from
+          logs
+        where
+          Timestamp between
+            toDateTime64('2014-03-08 12:00:00', 6, 'UTC')
+            and toDateTime64('2014-03-08 12:00:00', 6, 'UTC') + INTERVAL 3 DAY
+          and Source = 'IMAGINEFIRST0'
+          and (startsWithCaseInsensitiveUTF8(Message, '$$IngestionCommand')
+            or startsWithCaseInsensitiveUTF8(Message, 'IngestionCompletionEvent'))
+      )
+      group by
+        ClientRequestId
+    )
+    array join
+      icTables as icTable
+    array join
+      Completions as Completion
+    group by
+      Format,
+      icTable
+  )
+)
+where
+  rownum <= 10
+SETTINGS enable_parallel_replicas = 1, max_parallel_replicas = 3, cluster_for_parallel_replicas = 'default';
