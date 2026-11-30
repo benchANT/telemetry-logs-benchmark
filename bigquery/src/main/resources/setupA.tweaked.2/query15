@@ -1,0 +1,52 @@
+-- setupA.tweaked.2: setupA.tweaked with the general duration parser, as setupB: anchored regex
+-- [d.]hh:mm:ss[.f...] with any day count, fraction truncated to microseconds, NULL for anything else (GigaOm's
+-- parser handled only [1.]hh:mm:ss and failed the query otherwise).
+with Data as (
+  select
+    Timestamp,
+    Node,
+    (if(not regexp_contains(json_extract_scalar(Properties, '$.cpuTime'), r'^(?:\d+\.)?\d+:\d+:\d+(?:\.\d+)?$'), null,
+        (((ifnull(cast(regexp_extract(json_extract_scalar(Properties, '$.cpuTime'), r'^(\d+)\.\d+:\d+:\d+(?:\.\d+)?$') as int64), 0) * 24
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.cpuTime'), r'^(?:\d+\.)?(\d+):\d+:\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.cpuTime'), r'^(?:\d+\.)?\d+:(\d+):\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.cpuTime'), r'^(?:\d+\.)?\d+:\d+:(\d+)(?:\.\d+)?$') as int64)) * 1000000
+        + cast(substr(concat(ifnull(regexp_extract(json_extract_scalar(Properties, '$.cpuTime'), r'^(?:\d+\.)?\d+:\d+:\d+\.(\d+)$'), ''), '000000'), 1, 6) as int64))) as CpuTimeUs
+  from
+    logs
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between
+      timestamp '2014-03-08 12:00:00'
+      and timestamp_add(timestamp '2014-03-08 12:00:00', interval 5 day)
+    and starts_with(lower(Message), 'ingestioncompletionevent')
+),
+TopNodesByCPU as (
+  select
+    Node,
+    max(CpuTimeUs) as MaxCPU
+  from
+    Data
+  group by
+    Node
+  order by
+    MaxCPU desc nulls last,
+    Node desc nulls last
+  limit 10
+)
+select
+  timestamp_seconds(5*60 * div(unix_seconds(Timestamp), 5*60)) as bin,
+  Node,
+  -- Two aggregates instead of avg(CpuTimeUs), for reproducible results, not for speed: avg returns a floating-point
+  -- value whose last digit varied between executions (presumably partial sums added in a varying order); the sum
+  -- of the integer microseconds is exact, and one division gives the same value in every execution. safe_divide:
+  -- NULL for a group without CPU times (count 0), as avg returns.
+  safe_divide(sum(CpuTimeUs), count(CpuTimeUs)) / 1000000 as AverageProcessTimeInSeconds
+from
+  Data
+where
+  Node in (select Node from TopNodesByCPU)
+group by
+  bin,
+  Node
+order by
+  bin;

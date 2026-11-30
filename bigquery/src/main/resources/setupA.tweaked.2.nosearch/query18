@@ -1,0 +1,69 @@
+-- One pass over the window instead of two scans of the CTE Data (BigQuery scans a CTE once per reference), and no
+-- join. Command and completion rows are read together and grouped per (ClientRequestId, IsCommand, table, Format):
+-- the command rows give the distinct (ClientRequestId, icTable) pairs of Data2 (a NULL icTable included), the
+-- completion rows give per (request, Format) the sum of rowCount. Per request, the tables and the (Format, sum)
+-- pairs are collected into two arrays and crossed with each other, as the join pairs each completion row with each
+-- distinct (request, table); summing per (Format, icTable) then gives the original's grouped sums. Requests without
+-- completion rows or without command rows give no pairs, as in the inner join. A NULL ClientRequestId never joins
+-- and is left out; Format and rowCount are extracted from completion rows only (command rows pass NULL).
+select
+  Format,
+  icTable,
+  RowCount
+from (
+  select
+    *,
+    row_number() over (partition by Format order by RowCount desc nulls last) as rownum
+  from (
+    select
+      c.Format,
+      t.Tbl as icTable,
+      sum(c.RowsSum) as RowCount
+    from (
+      select
+        ClientRequestId,
+        array_agg(if(IsCommand, struct(Tbl), null) ignore nulls) as Tables,
+        array_agg(if(IsCommand, null, struct(Format, RowsSum)) ignore nulls) as Completions
+      from (
+        select
+          ClientRequestId,
+          IsCommand,
+          if(IsCommand, regexp_extract(Message, r"(?s)^\$\$IngestionCommand table=(.*?) .*"), null) as Tbl,
+          json_extract_scalar(if(IsCommand, null, Properties), '$.format') as Format,
+          sum(cast(json_extract_scalar(if(IsCommand, null, Properties), '$.rowCount') as int64)) as RowsSum
+        from (
+          select
+            ClientRequestId,
+            Message,
+            Properties,
+            starts_with(lower(Message), '$$ingestioncommand') as IsCommand
+          from
+            logs
+          where
+            Timestamp between
+              timestamp '2014-03-08 12:00:00'
+              and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day)
+            and Source = 'IMAGINEFIRST0'
+            and (starts_with(lower(Message), '$$ingestioncommand')
+              or starts_with(lower(Message), 'ingestioncompletionevent'))
+            and ClientRequestId is not null
+        )
+        group by
+          ClientRequestId,
+          IsCommand,
+          Tbl,
+          Format
+      )
+      group by
+        ClientRequestId
+    ),
+    unnest(Tables) as t,
+    unnest(Completions) as c
+    group by
+      Format,
+      icTable
+  )
+)
+where
+  rownum <= 10
+;

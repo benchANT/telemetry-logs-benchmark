@@ -1,0 +1,23 @@
+-- prod.min (Properties as JSON): the term search on Properties runs on its text,
+-- to_json_string(Properties), the compact JSON text BigQuery produces from the stored value (regexp_contains needs a
+-- STRING); all other lines as setupA.
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    timestamp '2014-03-08 03:00:00'
+    and timestamp_add(timestamp '2014-03-08 03:00:00', interval 1 hour)
+  and (
+    regexp_contains(Source, r"(?i)\bInternal\b")
+    or regexp_contains(Node, r"(?i)\bInternal\b")
+    or regexp_contains(Level, r"(?i)\bInternal\b")
+    or regexp_contains(Component, r"(?i)\bInternal\b")
+    or regexp_contains(ClientRequestId, r"(?i)\bInternal\b")
+    or regexp_contains(Message, r"(?i)\bInternal\b")
+    or regexp_contains(to_json_string(Properties), r"(?i)\bInternal\b")
+  )
+order by
+  Timestamp desc
+limit 1000;

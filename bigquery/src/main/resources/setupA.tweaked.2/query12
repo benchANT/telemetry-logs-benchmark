@@ -1,0 +1,18 @@
+-- KQL dcount() is a HyperLogLog estimate, but at its default accuracy (1) it counts exactly up to 1000 distinct values
+-- (KQL docs: "provisions for doing a perfect count (zero error), if the set cardinality is small enough").
+-- BigQuery's count(distinct ...) is exact. The hourly cardinality in this window stays well below 1000 (374-412),
+-- so both return the same values.
+select
+  timestamp_seconds(1*3600 * div(unix_seconds(Timestamp), 1*3600)) as bin,
+  count(distinct ClientRequestId) as dcount
+from 
+  logs 
+where
+  Timestamp between 
+    timestamp '2014-03-08 12:00:00' 
+    and timestamp_add(timestamp '2014-03-08 12:00:00', interval 6 hour) 
+  and Level = 'Error'
+group by
+  bin
+order by
+  bin;

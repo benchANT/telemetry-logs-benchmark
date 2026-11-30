@@ -1,0 +1,25 @@
+-- setupA.tweak.2: compressedSize and the downloadDuration text are extracted from Properties in a subquery, the
+-- duration text once per row instead of twice inside the CASE.
+select
+  Source,
+  max(CompressedSize / ((case when starts_with(DurationText, '1.')
+      then time_diff(cast(substr(DurationText, 3, 15) as time), '00:00:00', microsecond) + 86400000000
+      else time_diff(cast(substr(DurationText, 1, 15) as time), '00:00:00', microsecond) end) / 1000000)) as DownloadRate
+from (
+  select
+    Source,
+    cast(json_extract_scalar(Properties, '$.compressedSize') as int64) as CompressedSize,
+    json_extract_scalar(Properties, '$.downloadDuration') as DurationText
+  from
+    logs
+  where
+    Timestamp between
+      timestamp '2014-03-08 12:00:00'
+      and timestamp_add(timestamp '2014-03-08 12:00:00', interval 1 hour)
+    and Component = 'DOWNLOADER'
+)
+group by
+  Source
+order by
+  DownloadRate desc nulls last
+limit 10;
