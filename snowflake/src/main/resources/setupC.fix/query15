@@ -1,0 +1,43 @@
+with MyEvents as (
+  select
+    Node,
+    Timestamp,
+    Properties as JProperties
+  from 
+    logs_c
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between 
+      to_timestamp('2014-03-08 12:00:00')
+      and timestampadd(day, 5, timestamp '2014-03-08 12:00:00')
+    and startswith(lower(Message), 'ingestioncompletionevent')
+), 
+TopNodesByCPU as (
+  select
+    Node,
+    max(
+      JProperties:cpuTime::int
+    ) as MaxCPU
+  from 
+    MyEvents
+  group by
+    Node
+  order by
+    MaxCPU desc nulls last,
+    Node desc nulls last
+  limit 10
+  ) 
+select
+  time_slice(Timestamp, 5, 'MINUTE', 'START') as time_bin,
+  Node,
+  avg(JProperties:cpuTime::int) / 1000000 as AverageProcessTimeInSeconds 
+from 
+  MyEvents 
+where 
+  Node in (select Node from TopNodesByCPU) 
+group by 
+  time_bin,
+  Node 
+order by 
+  time_bin
+;

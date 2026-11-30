@@ -1,0 +1,68 @@
+select
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows"
+from (
+select
+  *,
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum
+from (
+select
+  c.Format,
+  nullif(t.value::string, ' ') as icTable,
+  sum(c.RowCount) as RowCount
+from (
+  select
+    IsCommand,
+    Format,
+    RowCount,
+    array_agg(icTable) over (partition by ClientRequestId) as icTables
+  from (
+    select
+      ClientRequestId,
+      IsCommand,
+      icTable,
+      Format,
+      sum(CompletionRows) as RowCount
+    from (
+      select
+        ClientRequestId,
+        IsCommand,
+        iff(IsCommand, coalesce(regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1), ' '), null) as icTable,
+        iff(IsCommand, null, P:format::string) as Format,
+        cast(P:rowCount as int) as CompletionRows
+      from (
+        select
+          ClientRequestId,
+          Message,
+          Message ILIKE '$$ingestioncommand%' as IsCommand,
+          PARSE_JSON(iff(Message ILIKE '$$ingestioncommand%', '{}', Properties)) as P
+        from
+          logs_c
+        where
+          Timestamp between
+            to_timestamp('2014-03-08 12:00:00')
+            and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+          and Source = 'IMAGINEFIRST0'
+          and ClientRequestId is not null
+          and (Message ILIKE '$$ingestioncommand%' or Message ILIKE 'ingestioncompletionevent%')
+      )
+    )
+    group by
+      ClientRequestId,
+      IsCommand,
+      icTable,
+      Format
+  )
+) c,
+lateral flatten(input => c.icTables) t
+where
+  not c.IsCommand
+group by
+  c.Format,
+  icTable
+)
+)
+where
+  rownum <= 10
+;

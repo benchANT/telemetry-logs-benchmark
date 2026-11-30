@@ -1,0 +1,48 @@
+with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;

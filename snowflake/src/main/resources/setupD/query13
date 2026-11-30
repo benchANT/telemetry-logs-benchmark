@@ -1,0 +1,27 @@
+with ingestion as (
+  select
+    Source,
+    CAST
+    Properties:rowCount::int                                   as row_count,
+    Properties:duration::string                                as dur,
+    coalesce(regexp_substr(dur, '^(\\d+)\\.', 1, 1, 'e', 1)::int, 0) * 86400
+      + timediff(microsecond, '00:00:00'::time,
+                 regexp_replace(dur, '^\\d+\\.', '')::time) / 1e6 as duration_sec
+  from logs_c
+  where Timestamp >= '2014-03-08 12:00:00'::timestamp
+    and Timestamp <  '2014-03-08 18:00:00'::timestamp
+    and startswith(Message, 'IngestionCompletionEvent')
+    and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77',
+                   'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89',
+                   'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+    and regexp_like(Properties::string, '.*\\bparquet\\b.*', 'is')
+)
+select
+  Source,
+  max(row_count)                                               as max_row_count,
+  max(duration_sec)                                            as max_duration_sec,
+  percentile_cont(0.50) within group (order by duration_sec)   as p50_duration_sec,
+  percentile_cont(0.90) within group (order by duration_sec)   as p90_duration_sec,
+  percentile_cont(0.95) within group (order by duration_sec)   as p95_duration_sec
+from ingestion
+group by Source;

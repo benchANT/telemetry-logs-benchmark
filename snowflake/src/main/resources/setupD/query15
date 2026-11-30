@@ -1,0 +1,29 @@
+with events as (
+  select
+    Node,
+    Timestamp,
+    Properties:cpuTime::string as cpu_str,
+    coalesce(regexp_substr(cpu_str, '^(\\d+)\\.', 1, 1, 'e', 1)::int, 0) * 86400
+      + timediff(microsecond, '00:00:00'::time,
+                 regexp_replace(cpu_str, '^\\d+\\.', '')::time) / 1e6 as cpu_sec
+  from logs_c
+  where Source = 'IMAGINEFIRST0'
+    and Timestamp >= '2014-03-08 12:00:00'::timestamp
+    and Timestamp <  '2014-03-13 12:00:00'::timestamp
+    and startswith(lower(Message), 'ingestioncompletionevent')
+),
+top_nodes as (
+  select Node
+  from events
+  group by Node
+  order by max(cpu_sec) desc, Node desc
+  limit 10
+)
+select
+  e.Node,
+  time_slice(e.Timestamp, 5, 'MINUTE', 'START') as bin,
+  avg(e.cpu_sec)                                as avg_cpu_sec
+from events e
+join top_nodes t on t.Node = e.Node
+group by e.Node, bin
+order by bin, e.Node;

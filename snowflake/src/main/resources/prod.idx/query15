@@ -1,0 +1,51 @@
+with MyEvents as (
+  select
+    Node,
+    Timestamp,
+    Properties as JProperties
+  from 
+    logs_c
+  where
+    Source = 'IMAGINEFIRST0'
+    and Timestamp between 
+      to_timestamp('2014-03-08 12:00:00')
+      and timestampadd(day, 5, timestamp '2014-03-08 12:00:00')
+    and startswith(lower(Message), 'ingestioncompletionevent')
+), 
+TopNodesByCPU as (
+  select
+    Node,
+    max(
+      ((((coalesce(nullif(regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 2), ''), '0')::int * 24
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 3)::int) * 60
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 4)::int) * 60
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 5)::int) * 1000000
+      + substr(coalesce(regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 7), '') || '000000', 1, 6)::int) / 1000000
+    ) as MaxCPU
+  from 
+    MyEvents
+  group by
+    Node
+  order by
+    MaxCPU desc nulls last,
+    Node desc nulls last
+  limit 10
+  ) 
+select
+  time_slice(Timestamp, 5, 'MINUTE', 'START') as time_bin,
+  Node,
+  avg(((((coalesce(nullif(regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 2), ''), '0')::int * 24
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 3)::int) * 60
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 4)::int) * 60
+      + regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 5)::int) * 1000000
+      + substr(coalesce(regexp_substr(JProperties:cpuTime::string, '^(([0-9]+)[.])?([0-9]+):([0-9]+):([0-9]+)([.]([0-9]+))?$', 1, 1, 'e', 7), '') || '000000', 1, 6)::int) / 1000000) as AverageProcessTimeInSeconds 
+from 
+  MyEvents 
+where 
+  Node in (select Node from TopNodesByCPU) 
+group by 
+  time_bin,
+  Node 
+order by 
+  time_bin
+;

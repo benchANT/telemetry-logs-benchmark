@@ -1,0 +1,17 @@
+select 
+  time_slice(Timestamp, 1, 'HOUR') as bin, 
+  count(distinct ClientRequestId) as dcount 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(hour, 6, timestamp '2014-03-08 12:00:00') 
+  and Level = 'Error' 
+group by 
+  bin 
+order by 
+  bin;
+
+-- NOTE: KQL dcount() is an HLL estimate, but at its default accuracy it counts exactly up to 1000 distinct values.
+-- Hourly cardinality here stays well below 1000, so exact count(distinct) reproduces ADX's result; it was also faster than APPROX_COUNT_DISTINCT.

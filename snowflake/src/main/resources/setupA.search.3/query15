@@ -1,0 +1,55 @@
+select
+  time_bin,
+  Node,
+  AverageProcessTimeInSeconds
+from (
+  select
+    time_bin,
+    Node,
+    AverageProcessTimeInSeconds,
+    dense_rank() over (order by NodeMaxCPU desc nulls last, Node desc nulls last) as NodeRank
+  from (
+    select
+      time_bin,
+      Node,
+      AverageProcessTimeInSeconds,
+      max(BinMaxCPU) over (partition by Node) as NodeMaxCPU
+    from (
+      select
+        time_slice(Timestamp, 5, 'MINUTE', 'START') as time_bin,
+        Node,
+        avg(CpuSeconds) as AverageProcessTimeInSeconds,
+        max(CpuSeconds) as BinMaxCPU
+      from (
+        select
+          Node,
+          Timestamp,
+          timediff(microsecond, to_time('00:00:00'), to_time(iff(startswith(cpuTimeString, '1.'), substr(cpuTimeString, 3), cpuTimeString))) / 1000000
+            + iff(startswith(cpuTimeString, '1.'), 24*3600, 0) as CpuSeconds
+        from (
+          select
+            Node,
+            Timestamp,
+            PARSE_JSON(Properties):cpuTime::string as cpuTimeString
+          from
+            logs_c
+          where
+            Source = 'IMAGINEFIRST0'
+            and Timestamp between
+              to_timestamp('2014-03-08 12:00:00')
+              and timestampadd(day, 5, timestamp '2014-03-08 12:00:00')
+            and Message ILIKE 'ingestioncompletionevent%'
+        )
+      )
+      group by
+        time_bin,
+        Node
+    )
+  )
+)
+where
+  NodeRank <= 10
+  and Node is not null
+order by
+  time_bin
+;
