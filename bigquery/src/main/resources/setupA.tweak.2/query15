@@ -1,0 +1,61 @@
+-- One pass instead of two scans of the CTE Data (BigQuery scans a CTE once per reference): the (bin, Node) groups
+-- are computed for all nodes; max(max(CpuTimeUs)) over (partition by Node) is a window function evaluated after the
+-- grouping, i.e. the maximum of the node's per-bin maxima = the node's maximum, as TopNodesByCPU's max(CpuTimeUs).
+-- dense_rank by (MaxCPU desc, Node desc), the order of TopNodesByCPU, gives all rows of a node the same rank and
+-- different nodes different ranks, so ranks 1-10 are the 10 nodes of its `limit 10`. A NULL Node can take one of
+-- the 10 places as in the original, but gets no rows, as `Node in (...)` never holds for NULL.
+-- setupA.tweak.2: the cpuTime text is extracted from Properties once per row (CpuTimeText, innermost subquery)
+-- instead of twice inside the CASE; the prefix test lower-cases only the first 24 characters (same result for an
+-- ASCII prefix); the average as sum / count (comment at the expression).
+select
+  bin,
+  Node,
+  AverageProcessTimeInSeconds
+from (
+  select
+    bin,
+    Node,
+    AverageProcessTimeInSeconds,
+    dense_rank() over (order by MaxCPU desc nulls last, Node desc nulls last) as NodeRank
+  from (
+    select
+      timestamp_seconds(5*60 * div(unix_seconds(Timestamp), 5*60)) as bin,
+      Node,
+      -- Two aggregates instead of avg(CpuTimeUs), for reproducible results, not for speed: avg returns a floating-point
+      -- value whose last digit varied between executions (presumably partial sums added in a varying order); the sum
+      -- of the integer microseconds is exact, and one division gives the same value in every execution. safe_divide:
+      -- NULL for a group without CPU times (count 0), as avg returns.
+      safe_divide(sum(CpuTimeUs), count(CpuTimeUs)) / 1000000 as AverageProcessTimeInSeconds,
+      max(max(CpuTimeUs)) over (partition by Node) as MaxCPU
+    from (
+      select
+        Timestamp,
+        Node,
+        (case when starts_with(CpuTimeText, '1.')
+          then time_diff(cast(substr(CpuTimeText, 3, 15) as time), '00:00:00', microsecond) + 86400000000
+          else time_diff(cast(substr(CpuTimeText, 1, 15) as time), '00:00:00', microsecond) end) as CpuTimeUs
+      from (
+        select
+          Timestamp,
+          Node,
+          json_extract_scalar(Properties, '$.cpuTime') as CpuTimeText
+        from
+          logs
+        where
+          Source = 'IMAGINEFIRST0'
+          and Timestamp between
+            timestamp '2014-03-08 12:00:00'
+            and timestamp_add(timestamp '2014-03-08 12:00:00', interval 5 day)
+          and starts_with(lower(substr(Message, 1, 24)), 'ingestioncompletionevent')
+      )
+    )
+    group by
+      bin,
+      Node
+  )
+)
+where
+  NodeRank <= 10
+  and Node is not null
+order by
+  bin;

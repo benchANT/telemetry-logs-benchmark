@@ -1,0 +1,32 @@
+-- Duration parser, general form: anchored regex
+-- [d.]hh:mm:ss[.f...] with any day count, fraction truncated to microseconds, NULL for anything else (GigaOm's
+-- parser handled only [1.]hh:mm:ss and failed the query otherwise).
+-- setupB (Properties as JSON): json_value instead of json_extract_scalar (json_value takes JSON input and returns the
+-- scalar as a STRING, NULL for a missing key or JSON null, as json_extract_scalar on the JSON text); the term search
+-- on Properties runs on to_json_string(Properties), as in Q04; all other lines as setupA.tweaked.
+select distinct
+  Source,
+  max(RowCount) over (partition by Source) as MaxRowCount,
+  percentile_disc(Duration, 0.5) over (partition by Source) as P50,
+  percentile_disc(Duration, 0.9) over (partition by Source) as P90,
+  percentile_disc(Duration, 0.95) over (partition by Source) as P95
+from (
+  select
+    Source,
+    cast(json_value(Properties, '$.rowCount') as int64) as RowCount,
+    (if(not regexp_contains(json_value(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:\d+(?:\.\d+)?$'), null,
+        (((ifnull(cast(regexp_extract(json_value(Properties, '$.duration'), r'^(\d+)\.\d+:\d+:\d+(?:\.\d+)?$') as int64), 0) * 24
+            + cast(regexp_extract(json_value(Properties, '$.duration'), r'^(?:\d+\.)?(\d+):\d+:\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_value(Properties, '$.duration'), r'^(?:\d+\.)?\d+:(\d+):\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_value(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:(\d+)(?:\.\d+)?$') as int64)) * 1000000
+        + cast(substr(concat(ifnull(regexp_extract(json_value(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:\d+\.(\d+)$'), ''), '000000'), 1, 6) as int64))) / 1000000 as Duration
+  from
+    logs
+  where
+    Timestamp between
+      timestamp '2014-03-08 12:00:00'
+      and timestamp_add(timestamp '2014-03-08 12:00:00', interval 6 hour)
+    and starts_with(lower(Message), 'ingestioncompletionevent')
+    and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+    and regexp_contains(to_json_string(Properties), r"(?i)\bparquet\b")
+);

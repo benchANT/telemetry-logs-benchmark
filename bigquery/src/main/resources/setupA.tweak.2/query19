@@ -1,0 +1,48 @@
+-- One pass over the window instead of two scans of the CTE (BigQuery scans a CTE once per reference), and no join.
+-- Per Path, the inner join pairs every download with every completion; the filter on different ClientRequestIds
+-- removes the pairs of the same request: Count = sum over paths of Downloads * Completions - sum over
+-- (path, request) of D * C. A NULL Path never joins and a NULL ClientRequestId never passes <>, so both are left
+-- out. coalesce: no pairs give 0, as count(*) does.
+-- setupA.tweak.2: leading .*? of the path pattern dropped (regexp_extract returns the group of the leftmost match,
+-- which starts at the first 'path:' either way); the prefix tests lower-case only the first 22 / 24 characters
+-- (same result for an ASCII prefix).
+select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as Count
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      countif(IsDownload) as D,
+      countif(not IsDownload) as C
+    from (
+      select
+        starts_with(lower(substr(Message, 1, 22)), 'downloading file path:') as IsDownload,
+        regexp_extract(Message, r"(?s)path:(.*)") as Path,
+        ClientRequestId
+      from
+        logs
+      where
+        Timestamp between
+          timestamp '2014-03-08 12:00:00'
+          and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day)
+        and Source in ('IMAGINEFIRST0')
+        and (starts_with(lower(substr(Message, 1, 22)), 'downloading file path:')
+          or starts_with(lower(substr(Message, 1, 24)), 'ingestioncompletionevent'))
+    )
+    where
+      Path is not null
+      and ClientRequestId is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;

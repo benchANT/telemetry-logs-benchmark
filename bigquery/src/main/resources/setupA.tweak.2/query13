@@ -1,0 +1,32 @@
+-- setupA.tweak.2: the duration text is extracted from Properties once per row (DurationText, inner subquery) instead
+-- of twice inside the CASE; the prefix test lower-cases only the first 24 characters (lower-casing works per
+-- character; same result for an ASCII prefix).
+select distinct
+  Source,
+  max(RowCount) over (partition by Source) as MaxRowCount,
+  percentile_disc(Duration, 0.5) over (partition by Source) as P50,
+  percentile_disc(Duration, 0.9) over (partition by Source) as P90,
+  percentile_disc(Duration, 0.95) over (partition by Source) as P95
+from (
+  select
+    Source,
+    RowCount,
+    (case when starts_with(DurationText, '1.')
+      then time_diff(cast(substr(DurationText, 3, 15) as time), '00:00:00', microsecond) + 86400000000
+      else time_diff(cast(substr(DurationText, 1, 15) as time), '00:00:00', microsecond) end) / 1000000 as Duration
+  from (
+    select
+      Source,
+      cast(json_extract_scalar(Properties, '$.rowCount') as int64) as RowCount,
+      json_extract_scalar(Properties, '$.duration') as DurationText
+    from
+      logs
+    where
+      Timestamp between
+        timestamp '2014-03-08 12:00:00'
+        and timestamp_add(timestamp '2014-03-08 12:00:00', interval 6 hour)
+      and starts_with(lower(substr(Message, 1, 24)), 'ingestioncompletionevent')
+      and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+      and regexp_contains(Properties, r"(?i)\bparquet\b")
+  )
+);

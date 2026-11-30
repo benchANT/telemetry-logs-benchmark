@@ -1,0 +1,18 @@
+-- setupC (Properties as JSON, durations stored as integers, whole microseconds, schema_16.sql): the duration is read as
+-- cast(json_value(Properties, '$.<key>') as int64) instead of being parsed from the duration text; json_value returns
+-- the JSON number as its decimal text, NULL for a missing key or JSON null. All other lines as setupB.
+select
+  Source,
+  max(cast(json_value(Properties, '$.compressedSize') as int64) / (cast(json_value(Properties, '$.downloadDuration') as int64) / 1000000)) as DownloadRate
+from
+  logs
+where
+  Timestamp between
+    timestamp '2014-03-08 12:00:00'
+    and timestamp_add(timestamp '2014-03-08 12:00:00', interval 1 hour)
+  and Component = 'DOWNLOADER'
+group by
+  Source
+order by
+  DownloadRate desc nulls last
+limit 10;

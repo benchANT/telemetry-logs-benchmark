@@ -1,0 +1,24 @@
+-- prod.idx (search index logs_idx_all on all text columns, Properties as JSON): the term search uses one
+-- search(<col>, 'Internal') per column instead of the word-boundary regex, so that the index can be used (as
+-- setupA.search); on Properties (JSON), search looks at keys and values (json_scope => 'JSON_KEYS_AND_VALUES'), as
+-- prod.min's regex over the whole text does; all other lines as prod.min.
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    timestamp '2014-03-08 03:00:00'
+    and timestamp_add(timestamp '2014-03-08 03:00:00', interval 1 hour)
+  and (
+    search(Source, 'Internal')
+    or search(Node, 'Internal')
+    or search(Level, 'Internal')
+    or search(Component, 'Internal')
+    or search(ClientRequestId, 'Internal')
+    or search(Message, 'Internal')
+    or search(Properties, 'Internal', json_scope => 'JSON_KEYS_AND_VALUES')
+  )
+order by
+  Timestamp desc
+limit 1000;

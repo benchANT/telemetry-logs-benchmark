@@ -1,0 +1,23 @@
+-- setupA.tweaked.2: setupA.tweaked with the general duration parser, as setupB: anchored regex
+-- [d.]hh:mm:ss[.f...] with any day count, fraction truncated to microseconds, NULL for anything else (GigaOm's
+-- parser handled only [1.]hh:mm:ss and failed the query otherwise).
+select
+  Source,
+  max(cast(json_extract_scalar(Properties, '$.compressedSize') as int64) / ((if(not regexp_contains(json_extract_scalar(Properties, '$.downloadDuration'), r'^(?:\d+\.)?\d+:\d+:\d+(?:\.\d+)?$'), null,
+      (((ifnull(cast(regexp_extract(json_extract_scalar(Properties, '$.downloadDuration'), r'^(\d+)\.\d+:\d+:\d+(?:\.\d+)?$') as int64), 0) * 24
+          + cast(regexp_extract(json_extract_scalar(Properties, '$.downloadDuration'), r'^(?:\d+\.)?(\d+):\d+:\d+(?:\.\d+)?$') as int64)) * 60
+          + cast(regexp_extract(json_extract_scalar(Properties, '$.downloadDuration'), r'^(?:\d+\.)?\d+:(\d+):\d+(?:\.\d+)?$') as int64)) * 60
+          + cast(regexp_extract(json_extract_scalar(Properties, '$.downloadDuration'), r'^(?:\d+\.)?\d+:\d+:(\d+)(?:\.\d+)?$') as int64)) * 1000000
+      + cast(substr(concat(ifnull(regexp_extract(json_extract_scalar(Properties, '$.downloadDuration'), r'^(?:\d+\.)?\d+:\d+:\d+\.(\d+)$'), ''), '000000'), 1, 6) as int64))) / 1000000)) as DownloadRate
+from
+  logs
+where
+  Timestamp between
+    timestamp '2014-03-08 12:00:00'
+    and timestamp_add(timestamp '2014-03-08 12:00:00', interval 1 hour)
+  and Component = 'DOWNLOADER'
+group by
+  Source
+order by
+  DownloadRate desc nulls last
+limit 10;

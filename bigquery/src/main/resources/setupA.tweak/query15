@@ -1,0 +1,48 @@
+-- One pass instead of two scans of the CTE Data (BigQuery scans a CTE once per reference): the (bin, Node) groups
+-- are computed for all nodes; max(max(CpuTimeUs)) over (partition by Node) is a window function evaluated after the
+-- grouping, i.e. the maximum of the node's per-bin maxima = the node's maximum, as TopNodesByCPU's max(CpuTimeUs).
+-- dense_rank by (MaxCPU desc, Node desc), the order of TopNodesByCPU, gives all rows of a node the same rank and
+-- different nodes different ranks, so ranks 1-10 are the 10 nodes of its `limit 10`. A NULL Node can take one of
+-- the 10 places as in the original, but gets no rows, as `Node in (...)` never holds for NULL.
+select
+  bin,
+  Node,
+  AverageProcessTimeInSeconds
+from (
+  select
+    bin,
+    Node,
+    AverageProcessTimeInSeconds,
+    dense_rank() over (order by MaxCPU desc nulls last, Node desc nulls last) as NodeRank
+  from (
+    select
+      timestamp_seconds(5*60 * div(unix_seconds(Timestamp), 5*60)) as bin,
+      Node,
+      avg(CpuTimeUs) / 1000000 as AverageProcessTimeInSeconds,
+      max(max(CpuTimeUs)) over (partition by Node) as MaxCPU
+    from (
+      select
+        Timestamp,
+        Node,
+        (case when starts_with(json_extract_scalar(Properties, '$.cpuTime'), '1.')
+          then time_diff(cast(substr(json_extract_scalar(Properties, '$.cpuTime'), 3, 15) as time), '00:00:00', microsecond) + 86400000000
+          else time_diff(cast(substr(json_extract_scalar(Properties, '$.cpuTime'), 1, 15) as time), '00:00:00', microsecond) end) as CpuTimeUs
+      from
+        logs
+      where
+        Source = 'IMAGINEFIRST0'
+        and Timestamp between
+          timestamp '2014-03-08 12:00:00'
+          and timestamp_add(timestamp '2014-03-08 12:00:00', interval 5 day)
+        and starts_with(lower(Message), 'ingestioncompletionevent')
+    )
+    group by
+      bin,
+      Node
+  )
+)
+where
+  NodeRank <= 10
+  and Node is not null
+order by
+  bin;
