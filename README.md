@@ -26,7 +26,7 @@ server-side execution time of each query, so that log-data systems can be compar
 the same workload under the same rules.
 
 This repository is derived from the
-[Yahoo! Cloud Servicing Benchmark (YCSB)](https://github.com/brianfrankcooper/YCSB).
+[Yahoo! Cloud Serving Benchmark (YCSB)](https://github.com/brianfrankcooper/YCSB).
 
 How it works
 ------------
@@ -41,6 +41,25 @@ the client records the server-side execution time of every execution. The latenc
 query is the mean of its last 10 executions (the first 10 are warm-up); a full benchmark
 run executes all 19 queries in order Q01–Q19, and the overall score is the sum of the
 19 per-query latencies.
+
+Database bindings
+-----------------
+
+Each binding is a module of its own; its README describes the build, the configuration
+parameters, the query sets and the schema and load files of its tables:
+
+* [BigQuery](bigquery/README.md)
+* [ClickHouse](clickhouse/README.md)
+* [Snowflake](snowflake/README.md)
+
+Results
+-------
+
+`results/clickhouse/` holds the run files of our
+[ClickHouse tuning article](https://benchant.com/blog/clickhouse-telemetry-benchmark), one
+folder per pass: `<cluster shape>/<batch>/<query set>-<database>/query<N>/0_run.txt`. Each
+`0_run.txt` is the output of one run of a query, with the server-side execution time of
+each execution (`ServerSide-…` lines). Credentials and host names are redacted.
 
 License
 -------
