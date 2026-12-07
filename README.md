@@ -61,6 +61,10 @@ folder per pass: `<cluster shape>/<batch>/<query set>-<database>/query<N>/0_run.
 `0_run.txt` is the output of one run of a query, with the server-side execution time of
 each execution (`ServerSide-…` lines). Credentials and host names are redacted.
 
+`results/bigquery/` holds the run files of our BigQuery tuning article in the same layout, with the
+compute setting in place of the cluster shape (`1TB_50-slots-compute`, `1TB_50-slots-compute_BI-50`). Project,
+account and path names are redacted.
+
 License
 -------
 
