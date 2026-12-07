@@ -1,0 +1,1030 @@
+using project <redacted> in europe-west3
+using cache: false
+using job creation mode: required
+expected reservation: benchmark
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=18 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=prod.min -p bigquery.database=production_json_hour -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+Command line: -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=18 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=prod.min -p bigquery.database=production_json_hour -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource prod.min/query01
+searching for resource prod.min/query02
+searching for resource prod.min/query03
+searching for resource prod.min/query04
+searching for resource prod.min/query05
+searching for resource prod.min/query06
+searching for resource prod.min/query07
+searching for resource prod.min/query08
+searching for resource prod.min/query09
+searching for resource prod.min/query10
+searching for resource prod.min/query11
+searching for resource prod.min/query12
+searching for resource prod.min/query13
+searching for resource prod.min/query14
+searching for resource prod.min/query15
+searching for resource prod.min/query16
+searching for resource prod.min/query17
+searching for resource prod.min/query18
+searching for resource prod.min/query19
+queryid: 18
+query for queryid: -- prod.min (Properties as JSON): fields are read with json_value, the standard extractor for JSON, instead of
+-- json_extract_scalar (a deprecated legacy extractor); all other lines as setupA.
+with Data as (
+select 
+  *   
+from 
+  logs
+where
+  Timestamp between 
+    timestamp '2014-03-08 12:00:00' 
+    and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day) 
+  and Source = 'IMAGINEFIRST0'
+),
+Data2 as (
+select 
+  distinct regexp_extract(Message, r"(?s)^\$\$IngestionCommand table=(.*?) .*") as icTable,
+  ClientRequestId
+from 
+  Data 
+where
+  starts_with(lower(Message), '$$ingestioncommand')
+)
+select
+  Format,
+  icTable,
+  RowCount
+from (
+select
+  *,
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum
+from (
+select 
+  json_value(l.Properties, '$.format') as Format,
+  icTable,
+  sum(cast(json_value(l.Properties, '$.rowCount') as int64)) as RowCount   
+from 
+  Data l
+inner join
+  Data2 d
+  on l.ClientRequestId = d.ClientRequestId
+where
+  starts_with(lower(l.Message), 'ingestioncompletionevent')
+group by
+  Format,
+  icTable
+)
+)
+where
+  rownum <= 10
+;
+
+Starting test.
+initializing BigQuery client
+BigQuery client TODO:
+	 cleanup
+	 optimize
+	 multithreading
+BigQuery client: debugging is set to: true
+BigQuery client: using dataset: production_json_hour
+BigQuery client: library version: 2.74.0
+BigQuery client: using project: <redacted>
+BigQuery client: using location: europe-west3
+BigQuery client: using query cache: false
+BigQuery client: using job creation mode: JOB_CREATION_REQUIRED
+BigQuery client: expected reservation: benchmark
+BigQuery client: max attempts per request: 1
+BigQuery client: client init timestamp (run id in label 'run'): 1794848373352 = 2026-11-16T16:59:33.352Z
+BigQuery client: reservation check: check query job_LDYKX3TZ_YWmXG56v15Rhqf35blY ran with reservation_id=<redacted>:europe-west3.benchmark, edition=ENTERPRISE; expected: in reservation benchmark
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+Raw data measurement: will output to stdout.
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+	[Format=parquet,icTable=fingerEvents,RowCount=519829048,]
+	[Format=parquet,icTable=galleyEvents,RowCount=430854225,]
+	[Format=parquet,icTable=lightEvents,RowCount=394719088,]
+	[Format=parquet,icTable=goldfishEvents,RowCount=375485088,]
+	[Format=parquet,icTable=trainEvents,RowCount=374906722,]
+	[Format=parquet,icTable=heartEvents,RowCount=355022731,]
+	[Format=parquet,icTable=bucketEvents,RowCount=349816506,]
+	[Format=parquet,icTable=laceEvents,RowCount=347099172,]
+	[Format=parquet,icTable=keyEvents,RowCount=346646772,]
+	[Format=parquet,icTable=kittyEvents,RowCount=341841247,]
+	[Format=json,icTable=lampEvents,RowCount=541812576,]
+	[Format=json,icTable=seedEvents,RowCount=491989674,]
+	[Format=json,icTable=moveEvents,RowCount=473218730,]
+	[Format=json,icTable=borderEvents,RowCount=472140688,]
+	[Format=json,icTable=hillEvents,RowCount=445262204,]
+	[Format=json,icTable=flyEvents,RowCount=433562838,]
+	[Format=json,icTable=smashEvents,RowCount=421701476,]
+	[Format=json,icTable=islandEvents,RowCount=407852158,]
+	[Format=json,icTable=basinEvents,RowCount=392948942,]
+	[Format=json,icTable=dockEvents,RowCount=390707304,]
+	[Format=avro,icTable=shockEvents,RowCount=530162628,]
+	[Format=avro,icTable=shopEvents,RowCount=436412980,]
+	[Format=avro,icTable=buildingEvents,RowCount=419939456,]
+	[Format=avro,icTable=thunderEvents,RowCount=398595180,]
+	[Format=avro,icTable=tongueEvents,RowCount=385499112,]
+	[Format=avro,icTable=receiptEvents,RowCount=368917432,]
+	[Format=avro,icTable=toothEvents,RowCount=361214576,]
+	[Format=avro,icTable=representativeEvents,RowCount=358763780,]
+	[Format=avro,icTable=increaseEvents,RowCount=358707248,]
+	[Format=avro,icTable=hoseEvents,RowCount=350824156,]
+	[Format=csv,icTable=sleetEvents,RowCount=450930651,]
+	[Format=csv,icTable=monthEvents,RowCount=429203887,]
+	[Format=csv,icTable=borderEvents,RowCount=423705402,]
+	[Format=csv,icTable=robinEvents,RowCount=399034206,]
+	[Format=csv,icTable=biteEvents,RowCount=395034109,]
+	[Format=csv,icTable=sailEvents,RowCount=391618894,]
+	[Format=csv,icTable=faceEvents,RowCount=390752667,]
+	[Format=csv,icTable=rainEvents,RowCount=372221703,]
+	[Format=csv,icTable=businessEvents,RowCount=368565161,]
+	[Format=csv,icTable=marketEvents,RowCount=365896870,]
+
+waiting for metrics to show up in stats...
+querying client metrics: SELECT  job_id, (SELECT value FROM UNNEST(labels) WHERE key = 'query') AS query_label,  state, error_result.reason AS error_reason,  CAST(UNIX_MILLIS(creation_time) AS STRING) AS creation_ms,  CAST(TIMESTAMP_DIFF(end_time, creation_time, MILLISECOND) AS STRING) AS duration_ms,  CAST(TIMESTAMP_DIFF(start_time, creation_time, MILLISECOND) AS STRING) AS pending_ms,  CAST(cache_hit AS STRING) AS cache_hit, CAST(total_slot_ms AS STRING) AS total_slot_ms,  CAST(total_bytes_processed AS STRING) AS total_bytes_processed,  CAST(total_bytes_billed AS STRING) AS total_bytes_billed,  reservation_id, edition, job_creation_reason.code AS job_creation_reason,  TO_JSON_STRING(query_info.optimization_details) AS optimizations,  search_statistics.index_usage_mode AS index_usage_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT r.code FROM UNNEST(search_statistics.index_unused_reasons) AS r), '|'), '')    AS index_unused_reasons,  bi_engine_statistics.bi_engine_mode AS bi_engine_mode,  bi_engine_statistics.acceleration_mode AS bi_engine_acceleration_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT CONCAT(r.code, ':', REPLACE(IFNULL(r.message, ''), ', ', '; '))    FROM UNNEST(bi_engine_statistics.bi_engine_reasons) AS r), '|'), '') AS bi_engine_reasons  FROM `region-europe-west3`.INFORMATION_SCHEMA.JOBS  WHERE creation_time >= TIMESTAMP_SUB(TIMESTAMP_MILLIS(1794848373352), INTERVAL 1 DAY)  AND EXISTS (SELECT 1 FROM UNNEST(labels) WHERE key = 'run' AND value = '1794848373352')  ORDER BY creation_time
+		 metric: {creation_ms=1794848380921, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=22489, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=64, cache_hit=false, index_usage_mode=UNUSED, job_id=job_Hbn1Pv96K2qk2VhebwPWun88cCIK, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1113128, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848404055, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=20702, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=65, cache_hit=false, index_usage_mode=UNUSED, job_id=job_p6-tYR9Ec7IJn248T7t_BjLKkBYu, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1025870, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848425292, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18782, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=61, cache_hit=false, index_usage_mode=UNUSED, job_id=job_NdWxbYmziaRRNw4JxXZ5DQPcVdOX, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=926962, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848444783, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18365, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=90, cache_hit=false, index_usage_mode=UNUSED, job_id=job_6WB_d17LqtmLVkvc8wIHxCxieW9j, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=908256, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848463838, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17685, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=63, cache_hit=false, index_usage_mode=UNUSED, job_id=job_DO5UbzUH195iOVOEK-1tTS2bPyUg, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=900226, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848482258, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17823, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=67, cache_hit=false, index_usage_mode=UNUSED, job_id=job_n6ObZ4r_CnlOAvMXpziW03K86tqh, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=882093, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848500620, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17374, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=65, cache_hit=false, index_usage_mode=UNUSED, job_id=job_NefHlY95MsS2yIsT7ZxAVBUVIyhq, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=859250, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848518540, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17776, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=65, cache_hit=false, index_usage_mode=UNUSED, job_id=job_Ftd9UIGkC0sk2tvD42t1crPIZfqI, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=878877, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848536745, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17393, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=63, cache_hit=false, index_usage_mode=UNUSED, job_id=job_SLu2PZnkSK8L757f_eo4a8ThcUI2, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=892575, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848554512, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17405, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=68, cache_hit=false, index_usage_mode=UNUSED, job_id=job_2og-2esT9OTrZeTZz2aIQjg0bJJM, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=888350, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848572297, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18171, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=78, cache_hit=false, index_usage_mode=UNUSED, job_id=job_Xu_DIGwOEUKeXXW8S-XqEj6B6Gn-, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=899758, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848590826, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17510, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=53, cache_hit=false, index_usage_mode=UNUSED, job_id=job_bL3veZNczkioIMOg1bWD9kMWpObd, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=893176, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848608976, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18160, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=60, cache_hit=false, index_usage_mode=UNUSED, job_id=job_qfH8_kk78sVbXfUKIBAQYK2OlxLu, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=899042, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848627588, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17081, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=49, cache_hit=false, index_usage_mode=UNUSED, job_id=job_YR6M7G4xUSDZz470INSQFoixwzDA, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=877471, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848645477, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17528, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=64, cache_hit=false, index_usage_mode=UNUSED, job_id=job_nhZmUfSxCTFSSIWUvda0zvicz92O, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=867805, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848663707, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17651, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=68, cache_hit=false, index_usage_mode=UNUSED, job_id=job_rHTgQSrBJqnvIVIBTDS-lxVw7lHK, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=873750, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848681963, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17865, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=56, cache_hit=false, index_usage_mode=UNUSED, job_id=job_Qm3-F3qfJj-NDCZQvYleVOYRQhtx, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=885335, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848700182, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18307, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=86, cache_hit=false, index_usage_mode=UNUSED, job_id=job_DhGt8D4otO-866qLmhic13eCDojS, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=905782, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848719127, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=17933, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=51, cache_hit=false, index_usage_mode=UNUSED, job_id=job_XMiDkyV2jtX6sv0fXVVENtjhPQO7, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=889210, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+		 metric: {creation_ms=1794848737758, edition=ENTERPRISE, query_label=query18---1threads, bi_engine_reasons=null, total_bytes_billed=438081421312, bi_engine_acceleration_mode=null, duration_ms=18146, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=74, cache_hit=false, index_usage_mode=UNUSED, job_id=job_KK6vn2TyUE3mpcN1tqFNUr-5vP-_, total_bytes_processed=438081060102, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=893124, optimizations=null, index_unused_reasons=INDEX_CONFIG_NOT_AVAILABLE}
+reservation check: 20 of 20 jobs ran in reservation benchmark (OK)
+query, start_time, duration_ms
+ServerSide-query18-1clients,1794848380921,22489
+ServerSide-query18-1clients,1794848404055,20702
+ServerSide-query18-1clients,1794848425292,18782
+ServerSide-query18-1clients,1794848444783,18365
+ServerSide-query18-1clients,1794848463838,17685
+ServerSide-query18-1clients,1794848482258,17823
+ServerSide-query18-1clients,1794848500620,17374
+ServerSide-query18-1clients,1794848518540,17776
+ServerSide-query18-1clients,1794848536745,17393
+ServerSide-query18-1clients,1794848554512,17405
+ServerSide-query18-1clients,1794848572297,18171
+ServerSide-query18-1clients,1794848590826,17510
+ServerSide-query18-1clients,1794848608976,18160
+ServerSide-query18-1clients,1794848627588,17081
+ServerSide-query18-1clients,1794848645477,17528
+ServerSide-query18-1clients,1794848663707,17651
+ServerSide-query18-1clients,1794848681963,17865
+ServerSide-query18-1clients,1794848700182,18307
+ServerSide-query18-1clients,1794848719127,17933
+ServerSide-query18-1clients,1794848737758,18146
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794848772155,15859055
+QUERY-query18 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query18,1794848404038,23146408
+QUERY-query18,1794848425279,21240991
+QUERY-query18,1794848444775,19496355
+QUERY-query18,1794848463807,19032552
+QUERY-query18,1794848482139,18331821
+QUERY-query18,1794848500626,18488015
+QUERY-query18,1794848518504,17877654
+QUERY-query18,1794848536722,18218445
+QUERY-query18,1794848554497,17775320
+QUERY-query18,1794848572295,17797946
+QUERY-query18,1794848590830,18535501
+QUERY-query18,1794848608962,18132057
+QUERY-query18,1794848627605,18642536
+QUERY-query18,1794848645469,17864102
+QUERY-query18,1794848663721,18251947
+QUERY-query18,1794848681977,18257262
+QUERY-query18,1794848700193,18215818
+QUERY-query18,1794848719121,18927709
+QUERY-query18,1794848737745,18625654
+QUERY-query18,1794848756296,18549413
+[OVERALL], RunTime(ms), 398804
+[OVERALL], Throughput(ops/sec), 0.050149948345553204
+[TOTAL_GCS_G1_Young_Generation], Count, 2
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 10
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.0025074974172776604
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 2
+[TOTAL_GC_TIME], Time(ms), 10
+[TOTAL_GC_TIME_%], Time(%), 0.0025074974172776604
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.5859055E7
+[CLEANUP], Min, 15859055
+[CLEANUP], Max, 15859055
+[CLEANUP], p1, 15859055
+[CLEANUP], p5, 15859055
+[CLEANUP], p50, 15859055
+[CLEANUP], p90, 15859055
+[CLEANUP], p95, 15859055
+[CLEANUP], p99, 15859055
+[CLEANUP], p99.9, 15859055
+[CLEANUP], p99.99, 15859055
+[QUERY-query18], Total Operations, 20
+[QUERY-query18], Below is a summary of latency in microseconds:, -1
+[QUERY-query18], Average, 1.87703753E7
+[QUERY-query18], Min, 17775320
+[QUERY-query18], Max, 23146408
+[QUERY-query18], p1, 17775320
+[QUERY-query18], p5, 17797946
+[QUERY-query18], p50, 18488015
+[QUERY-query18], p90, 21240991
+[QUERY-query18], p95, 23146408
+[QUERY-query18], p99, 23146408
+[QUERY-query18], p99.9, 23146408
+[QUERY-query18], p99.99, 23146408
+[QUERY-query18], Return=OK, 20
