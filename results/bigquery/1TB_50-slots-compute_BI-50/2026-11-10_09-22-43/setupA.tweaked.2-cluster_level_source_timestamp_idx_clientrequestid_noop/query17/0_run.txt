@@ -1,0 +1,436 @@
+using project <redacted> in europe-west3
+using cache: false
+using job creation mode: required
+expected reservation: benchmark
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=17 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupA.tweaked.2 -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+Command line: -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=17 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupA.tweaked.2 -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupA.tweaked.2/query01
+searching for resource setupA.tweaked.2/query02
+searching for resource setupA.tweaked.2/query03
+searching for resource setupA.tweaked.2/query04
+searching for resource setupA.tweaked.2/query05
+searching for resource setupA.tweaked.2/query06
+searching for resource setupA.tweaked.2/query07
+searching for resource setupA.tweaked.2/query08
+searching for resource setupA.tweaked.2/query09
+searching for resource setupA.tweaked.2/query10
+searching for resource setupA.tweaked.2/query11
+searching for resource setupA.tweaked.2/query12
+searching for resource setupA.tweaked.2/query13
+searching for resource setupA.tweaked.2/query14
+searching for resource setupA.tweaked.2/query15
+searching for resource setupA.tweaked.2/query16
+searching for resource setupA.tweaked.2/query17
+searching for resource setupA.tweaked.2/query18
+searching for resource setupA.tweaked.2/query19
+queryid: 17
+query for queryid: -- One pass over the window instead of two scans of the CTE Data (BigQuery scans a CTE once per reference), and no
+-- join. Command and completion rows are read together and grouped per (ClientRequestId, IsCommand, table): the
+-- command rows give the distinct (ClientRequestId, icTable) pairs of Data2 (a NULL icTable included, as distinct
+-- keeps it), the completion rows give per request the sum of rowCount and the number of completion rows. A window
+-- over the request passes the completions' sum to each of its command rows; the join pairs each completion row with
+-- each distinct (request, table), so per table each request adds the sum of its completions once, as here. Requests
+-- without completion rows are dropped, as in the inner join. A NULL ClientRequestId never joins and is left out;
+-- rowCount is extracted from completion rows only (command rows pass NULL).
+select
+  Tbl as icTable,
+  sum(RequestRows) as TotalRows
+from (
+  select
+    IsCommand,
+    Tbl,
+    sum(if(IsCommand, null, RowsSum)) over (partition by ClientRequestId) as RequestRows,
+    sum(if(IsCommand, 0, RowCnt)) over (partition by ClientRequestId) as RequestCompletions
+  from (
+    select
+      ClientRequestId,
+      IsCommand,
+      if(IsCommand, regexp_extract(Message, r"(?s)^\$\$IngestionCommand table=(.*?) .*"), null) as Tbl,
+      sum(cast(json_extract_scalar(if(IsCommand, null, Properties), '$.rowCount') as int64)) as RowsSum,
+      count(*) as RowCnt
+    from (
+      select
+        ClientRequestId,
+        Message,
+        Properties,
+        starts_with(lower(Message), '$$ingestioncommand') as IsCommand
+      from
+        logs
+      where
+        Timestamp between
+          timestamp '2014-03-08 12:00:00'
+          and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day)
+        and Source = 'IMAGINEFIRST0'
+        and (starts_with(lower(Message), '$$ingestioncommand')
+          or starts_with(lower(Message), 'ingestioncompletionevent'))
+        and ClientRequestId is not null
+    )
+    group by
+      ClientRequestId,
+      IsCommand,
+      Tbl
+  )
+)
+where
+  IsCommand
+  and RequestCompletions > 0
+group by
+  icTable
+order by
+  TotalRows desc nulls last
+limit 10
+;
+
+Starting test.
+initializing BigQuery client
+BigQuery client TODO:
+	 cleanup
+	 optimize
+	 multithreading
+BigQuery client: debugging is set to: true
+BigQuery client: using dataset: cluster_level_source_timestamp_idx_clientrequestid_noop
+BigQuery client: library version: 2.74.0
+BigQuery client: using project: <redacted>
+BigQuery client: using location: europe-west3
+BigQuery client: using query cache: false
+BigQuery client: using job creation mode: JOB_CREATION_REQUIRED
+BigQuery client: expected reservation: benchmark
+BigQuery client: max attempts per request: 1
+BigQuery client: client init timestamp (run id in label 'run'): 1794299836460 = 2026-11-10T08:37:16.460Z
+BigQuery client: reservation check: check query job_aQ2nq62KStSXTWikiNqB6W_Zl16t ran with reservation_id=<redacted>:europe-west3.benchmark, edition=ENTERPRISE; expected: in reservation benchmark
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+Raw data measurement: will output to stdout.
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+	[icTable=fingerEvents,TotalRows=1159478824,]
+	[icTable=borderEvents,TotalRows=1101475075,]
+	[icTable=lampEvents,TotalRows=1035573906,]
+	[icTable=bedsEvents,TotalRows=992002882,]
+	[icTable=dollEvents,TotalRows=978128491,]
+	[icTable=moveEvents,TotalRows=971268656,]
+	[icTable=sleetEvents,TotalRows=967270008,]
+	[icTable=buildingEvents,TotalRows=948408502,]
+	[icTable=fatherEvents,TotalRows=931325083,]
+	[icTable=riverEvents,TotalRows=918312830,]
+
+waiting for metrics to show up in stats...
+querying client metrics: SELECT  job_id, (SELECT value FROM UNNEST(labels) WHERE key = 'query') AS query_label,  state, error_result.reason AS error_reason,  CAST(UNIX_MILLIS(creation_time) AS STRING) AS creation_ms,  CAST(TIMESTAMP_DIFF(end_time, creation_time, MILLISECOND) AS STRING) AS duration_ms,  CAST(TIMESTAMP_DIFF(start_time, creation_time, MILLISECOND) AS STRING) AS pending_ms,  CAST(cache_hit AS STRING) AS cache_hit, CAST(total_slot_ms AS STRING) AS total_slot_ms,  CAST(total_bytes_processed AS STRING) AS total_bytes_processed,  CAST(total_bytes_billed AS STRING) AS total_bytes_billed,  reservation_id, edition, job_creation_reason.code AS job_creation_reason,  TO_JSON_STRING(query_info.optimization_details) AS optimizations,  search_statistics.index_usage_mode AS index_usage_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT r.code FROM UNNEST(search_statistics.index_unused_reasons) AS r), '|'), '')    AS index_unused_reasons,  bi_engine_statistics.bi_engine_mode AS bi_engine_mode,  bi_engine_statistics.acceleration_mode AS bi_engine_acceleration_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT CONCAT(r.code, ':', REPLACE(IFNULL(r.message, ''), ', ', '; '))    FROM UNNEST(bi_engine_statistics.bi_engine_reasons) AS r), '|'), '') AS bi_engine_reasons  FROM `region-europe-west3`.INFORMATION_SCHEMA.JOBS  WHERE creation_time >= TIMESTAMP_SUB(TIMESTAMP_MILLIS(1794299836460), INTERVAL 1 DAY)  AND EXISTS (SELECT 1 FROM UNNEST(labels) WHERE key = 'run' AND value = '1794299836460')  ORDER BY creation_time
+		 metric: {creation_ms=1794299843867, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=654, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=85, cache_hit=false, index_usage_mode=UNUSED, job_id=job_BCzV4kb-FFOi5oSBEOiunwYSSYui, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=20171, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299844666, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=616, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=99, cache_hit=false, index_usage_mode=UNUSED, job_id=job_GXyWGTzwG-3Md2eWdA6UtwF5nMFK, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16749, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299845421, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=569, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=96, cache_hit=false, index_usage_mode=UNUSED, job_id=job_5TCmuseLJ1Np8vjcfcpKWj5XKASd, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16545, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299846135, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=567, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=93, cache_hit=false, index_usage_mode=UNUSED, job_id=job_20SW2cM4pUiqNmMVkMYIpoIKLXTY, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16689, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299846884, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=528, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=91, cache_hit=false, index_usage_mode=UNUSED, job_id=job_SS3DxOYIgalGlKOxT7vX5lmKLufS, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16413, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299847539, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=682, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=143, cache_hit=false, index_usage_mode=UNUSED, job_id=job_IeU64TqbwMUV0IN_epMORpSA6Hrt, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17465, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299848342, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=661, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=106, cache_hit=false, index_usage_mode=UNUSED, job_id=job_aWKnuHABHuuZi2cgBH4o-uE5l3K_, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=19815, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299849131, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=587, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=89, cache_hit=false, index_usage_mode=UNUSED, job_id=job_n1rC5rWeSmP1soyrDF7Bsx-2gpYe, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17672, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299849830, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=656, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=95, cache_hit=false, index_usage_mode=UNUSED, job_id=job_5z7h2aqDVMENL_V1y7bE_FS3c5BN, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16585, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299850603, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=600, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=74, cache_hit=false, index_usage_mode=UNUSED, job_id=job_LmC0h41OnMHIFTO_cwkk1rSimH3R, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=18247, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299851339, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=617, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=93, cache_hit=false, index_usage_mode=UNUSED, job_id=job_CctLoqBgzbuOOw93z_2e4uRjTA7U, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17032, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299852084, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=624, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=115, cache_hit=false, index_usage_mode=UNUSED, job_id=job_ZKwiLWsMJvmovFZbWuWfjQN_32hD, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=16434, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299852841, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=572, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=84, cache_hit=false, index_usage_mode=UNUSED, job_id=job_jaf0vJMgDEimQU_K5JcE1ZQI7wUo, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17214, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299853520, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=655, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=109, cache_hit=false, index_usage_mode=UNUSED, job_id=job_TYU6NMXPaXyJKffyY4UJALXrJz0c, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17492, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299854298, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=638, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=71, cache_hit=false, index_usage_mode=UNUSED, job_id=job_GO5OW08FpbOP2e8yGNFRNWFWsBuW, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=18249, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299855067, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=602, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=90, cache_hit=false, index_usage_mode=UNUSED, job_id=job_CECc5WqExF_OzBunrcb1C1JUs2aV, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17606, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299855815, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=632, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=94, cache_hit=false, index_usage_mode=UNUSED, job_id=job_WOEarwf0rssqKq-6bg_Sgc3SVTRL, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17118, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299856579, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=677, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=77, cache_hit=false, index_usage_mode=UNUSED, job_id=job_t8cSZNnDgGbQprku60YuCg58V7Yg, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=17507, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299857364, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=645, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=79, cache_hit=false, index_usage_mode=UNUSED, job_id=job_4LbCDhnNKrzfhAuppArw_VgOxjrR, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=18277, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+		 metric: {creation_ms=1794299858135, edition=ENTERPRISE, query_label=query17---1threads, bi_engine_reasons=UNSUPPORTED_SQL_TEXT:Search queries are not supported., total_bytes_billed=6032457728, bi_engine_acceleration_mode=BI_ENGINE_DISABLED, duration_ms=637, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=96, cache_hit=false, index_usage_mode=UNUSED, job_id=job_jDf30PWAYAhvM0IUM_mYm5lOgIKp, total_bytes_processed=6031626273, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=DISABLED, total_slot_ms=18022, optimizations=null, index_unused_reasons=UNINDEXED_SEARCH_FIELDS|UNSUPPORTED_SEARCH_PATTERN|NO_PRUNING_POWER}
+reservation check: 20 of 20 jobs ran in reservation benchmark (OK)
+query, start_time, duration_ms
+ServerSide-query17-1clients,1794299843867,654
+ServerSide-query17-1clients,1794299844666,616
+ServerSide-query17-1clients,1794299845421,569
+ServerSide-query17-1clients,1794299846135,567
+ServerSide-query17-1clients,1794299846884,528
+ServerSide-query17-1clients,1794299847539,682
+ServerSide-query17-1clients,1794299848342,661
+ServerSide-query17-1clients,1794299849131,587
+ServerSide-query17-1clients,1794299849830,656
+ServerSide-query17-1clients,1794299850603,600
+ServerSide-query17-1clients,1794299851339,617
+ServerSide-query17-1clients,1794299852084,624
+ServerSide-query17-1clients,1794299852841,572
+ServerSide-query17-1clients,1794299853520,655
+ServerSide-query17-1clients,1794299854298,638
+ServerSide-query17-1clients,1794299855067,602
+ServerSide-query17-1clients,1794299855815,632
+ServerSide-query17-1clients,1794299856579,677
+ServerSide-query17-1clients,1794299857364,645
+ServerSide-query17-1clients,1794299858135,637
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794299875372,16512045
+QUERY-query17 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query17,1794299844605,811982
+QUERY-query17,1794299845352,746210
+QUERY-query17,1794299846073,720894
+QUERY-query17,1794299846777,705287
+QUERY-query17,1794299847489,711730
+QUERY-query17,1794299848303,813532
+QUERY-query17,1794299849090,786138
+QUERY-query17,1794299849801,710643
+QUERY-query17,1794299850562,761429
+QUERY-query17,1794299851280,718169
+QUERY-query17,1794299852038,756944
+QUERY-query17,1794299852796,757966
+QUERY-query17,1794299853489,693133
+QUERY-query17,1794299854252,763310
+QUERY-query17,1794299855015,763416
+QUERY-query17,1794299855754,738969
+QUERY-query17,1794299856533,777629
+QUERY-query17,1794299857332,800047
+QUERY-query17,1794299858085,752868
+QUERY-query17,1794299858859,773415
+[OVERALL], RunTime(ms), 38914
+[OVERALL], Throughput(ops/sec), 0.5139538469445444
+[TOTAL_GCS_G1_Young_Generation], Count, 2
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 11
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.02826746158194994
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 2
+[TOTAL_GC_TIME], Time(ms), 11
+[TOTAL_GC_TIME_%], Time(%), 0.02826746158194994
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.6512045E7
+[CLEANUP], Min, 16512045
+[CLEANUP], Max, 16512045
+[CLEANUP], p1, 16512045
+[CLEANUP], p5, 16512045
+[CLEANUP], p50, 16512045
+[CLEANUP], p90, 16512045
+[CLEANUP], p95, 16512045
+[CLEANUP], p99, 16512045
+[CLEANUP], p99.9, 16512045
+[CLEANUP], p99.99, 16512045
+[QUERY-query17], Total Operations, 20
+[QUERY-query17], Below is a summary of latency in microseconds:, -1
+[QUERY-query17], Average, 753185.55
+[QUERY-query17], Min, 693133
+[QUERY-query17], Max, 813532
+[QUERY-query17], p1, 693133
+[QUERY-query17], p5, 705287
+[QUERY-query17], p50, 757966
+[QUERY-query17], p90, 811982
+[QUERY-query17], p95, 813532
+[QUERY-query17], p99, 813532
+[QUERY-query17], p99.9, 813532
+[QUERY-query17], p99.99, 813532
+[QUERY-query17], Return=OK, 20

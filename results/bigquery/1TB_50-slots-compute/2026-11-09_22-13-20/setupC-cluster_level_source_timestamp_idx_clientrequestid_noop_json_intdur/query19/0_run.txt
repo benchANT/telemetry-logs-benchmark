@@ -1,0 +1,207 @@
+using project <redacted> in europe-west3
+using cache: false
+using job creation mode: required
+expected reservation: benchmark
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupC -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop_json_intdur -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+Command line: -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupC -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop_json_intdur -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupC/query01
+searching for resource setupC/query02
+searching for resource setupC/query03
+searching for resource setupC/query04
+searching for resource setupC/query05
+searching for resource setupC/query06
+searching for resource setupC/query07
+searching for resource setupC/query08
+searching for resource setupC/query09
+searching for resource setupC/query10
+searching for resource setupC/query11
+searching for resource setupC/query12
+searching for resource setupC/query13
+searching for resource setupC/query14
+searching for resource setupC/query15
+searching for resource setupC/query16
+searching for resource setupC/query17
+searching for resource setupC/query18
+searching for resource setupC/query19
+queryid: 19
+query for queryid: -- One pass over the window instead of two scans of the CTE (BigQuery scans a CTE once per reference), and no join.
+-- Per Path, the inner join pairs every download with every completion; the filter on different ClientRequestIds
+-- removes the pairs of the same request: Count = sum over paths of Downloads * Completions - sum over
+-- (path, request) of D * C. A NULL Path never joins and a NULL ClientRequestId never passes <>, so both are left
+-- out. coalesce: no pairs give 0, as count(*) does.
+select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as Count
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      countif(IsDownload) as D,
+      countif(not IsDownload) as C
+    from (
+      select
+        starts_with(lower(Message), 'downloading file path:') as IsDownload,
+        regexp_extract(Message, r"(?s).*?path:(.*)") as Path,
+        ClientRequestId
+      from
+        logs
+      where
+        Timestamp between
+          timestamp '2014-03-08 12:00:00'
+          and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day)
+        and Source in ('IMAGINEFIRST0')
+        and (starts_with(lower(Message), 'downloading file path:')
+          or starts_with(lower(Message), 'ingestioncompletionevent'))
+    )
+    where
+      Path is not null
+      and ClientRequestId is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+
+Starting test.
+initializing BigQuery client
+BigQuery client TODO:
+	 cleanup
+	 optimize
+	 multithreading
+BigQuery client: debugging is set to: true
+BigQuery client: using dataset: cluster_level_source_timestamp_idx_clientrequestid_noop_json_intdur
+BigQuery client: library version: 2.74.0
+BigQuery client: using project: <redacted>
+BigQuery client: using location: europe-west3
+BigQuery client: using query cache: false
+BigQuery client: using job creation mode: JOB_CREATION_REQUIRED
+BigQuery client: expected reservation: benchmark
+BigQuery client: max attempts per request: 1
+BigQuery client: client init timestamp (run id in label 'run'): 1794261894859 = 2026-11-09T22:04:54.859Z
+site.ycsb.DBException: reservation check failed: com.google.cloud.bigquery.BigQueryException: No route to host: getsockopt
+	at site.ycsb.db.BigQueryClient.checkReservationAtStart(BigQueryClient.java:346)
+	at site.ycsb.db.BigQueryClient.initClient(BigQueryClient.java:213)
+	at site.ycsb.db.BigQueryClient.init(BigQueryClient.java:128)
+	at site.ycsb.DBWrapper.init(DBWrapper.java:90)
+	at site.ycsb.ClientThread.run(ClientThread.java:91)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: com.google.cloud.bigquery.BigQueryException: No route to host: getsockopt
+	at com.google.cloud.bigquery.BigQueryRetryHelper.runWithRetries(BigQueryRetryHelper.java:83)
+	at com.google.cloud.bigquery.BigQueryImpl.queryRpc(BigQueryImpl.java:2433)
+	at com.google.cloud.bigquery.BigQueryImpl.queryWithTimeout(BigQueryImpl.java:2783)
+	at com.google.cloud.bigquery.BigQueryImpl.query(BigQueryImpl.java:2715)
+	at com.google.cloud.bigquery.BigQueryImpl.query(BigQueryImpl.java:2413)
+	at site.ycsb.db.BigQueryClient.checkReservationAtStart(BigQueryClient.java:331)
+	... 5 more
+Caused by: java.net.NoRouteToHostException: No route to host: getsockopt
+	at java.base/sun.nio.ch.Net.pollConnect(Native Method)
+	at java.base/sun.nio.ch.Net.pollConnectNow(Net.java:682)
+	at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(NioSocketImpl.java:542)
+	at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:592)
+	at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:327)
+	at java.base/java.net.Socket.connect(Socket.java:751)
+	at org.conscrypt.AbstractConscryptSocket.connect(AbstractConscryptSocket.java:156)
+	at java.base/sun.net.NetworkClient.doConnect(NetworkClient.java:178)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:531)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:636)
+	at java.base/sun.net.www.protocol.https.HttpsClient.<init>(HttpsClient.java:264)
+	at java.base/sun.net.www.protocol.https.HttpsClient.New(HttpsClient.java:377)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.getNewHttpClient(AbstractDelegateHttpsURLConnection.java:193)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect0(HttpURLConnection.java:1252)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect(HttpURLConnection.java:1138)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.connect(AbstractDelegateHttpsURLConnection.java:179)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getOutputStream0(HttpURLConnection.java:1461)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getOutputStream(HttpURLConnection.java:1432)
+	at java.base/sun.net.www.protocol.https.HttpsURLConnectionImpl.getOutputStream(HttpsURLConnectionImpl.java:219)
+	at com.google.api.client.http.javanet.NetHttpRequest.execute(NetHttpRequest.java:113)
+	at com.google.api.client.http.javanet.NetHttpRequest.execute(NetHttpRequest.java:84)
+	at com.google.api.client.http.HttpRequest.execute(HttpRequest.java:1012)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.executeUnparsed(AbstractGoogleClientRequest.java:565)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.executeUnparsed(AbstractGoogleClientRequest.java:506)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.execute(AbstractGoogleClientRequest.java:616)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.lambda$queryRpcSkipExceptionTranslation$32(HttpBigQueryRpc.java:1954)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.executeWithSpan(HttpBigQueryRpc.java:2210)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.queryRpcSkipExceptionTranslation(HttpBigQueryRpc.java:1945)
+	at com.google.cloud.bigquery.BigQueryImpl$37.call(BigQueryImpl.java:2438)
+	at com.google.cloud.bigquery.BigQueryImpl$37.call(BigQueryImpl.java:2434)
+	at com.google.api.gax.retrying.DirectRetryingExecutor.submit(DirectRetryingExecutor.java:104)
+	at com.google.cloud.bigquery.BigQueryRetryHelper.run(BigQueryRetryHelper.java:120)
+	at com.google.cloud.bigquery.BigQueryRetryHelper.runWithRetries(BigQueryRetryHelper.java:74)
+	... 10 more
+site.ycsb.DBException: reservation check failed: com.google.cloud.bigquery.BigQueryException: No route to host: getsockopt
+	at site.ycsb.db.BigQueryClient.checkReservationAtStart(BigQueryClient.java:346)
+	at site.ycsb.db.BigQueryClient.initClient(BigQueryClient.java:213)
+	at site.ycsb.db.BigQueryClient.init(BigQueryClient.java:128)
+	at site.ycsb.DBWrapper.init(DBWrapper.java:90)
+	at site.ycsb.ClientThread.run(ClientThread.java:91)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: com.google.cloud.bigquery.BigQueryException: No route to host: getsockopt
+	at com.google.cloud.bigquery.BigQueryRetryHelper.runWithRetries(BigQueryRetryHelper.java:83)
+	at com.google.cloud.bigquery.BigQueryImpl.queryRpc(BigQueryImpl.java:2433)
+	at com.google.cloud.bigquery.BigQueryImpl.queryWithTimeout(BigQueryImpl.java:2783)
+	at com.google.cloud.bigquery.BigQueryImpl.query(BigQueryImpl.java:2715)
+	at com.google.cloud.bigquery.BigQueryImpl.query(BigQueryImpl.java:2413)
+	at site.ycsb.db.BigQueryClient.checkReservationAtStart(BigQueryClient.java:331)
+	... 5 more
+Caused by: java.net.NoRouteToHostException: No route to host: getsockopt
+	at java.base/sun.nio.ch.Net.pollConnect(Native Method)
+	at java.base/sun.nio.ch.Net.pollConnectNow(Net.java:682)
+	at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(NioSocketImpl.java:542)
+	at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:592)
+	at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:327)
+	at java.base/java.net.Socket.connect(Socket.java:751)
+	at org.conscrypt.AbstractConscryptSocket.connect(AbstractConscryptSocket.java:156)
+	at java.base/sun.net.NetworkClient.doConnect(NetworkClient.java:178)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:531)
+	at java.base/sun.net.www.http.HttpClient.openServer(HttpClient.java:636)
+	at java.base/sun.net.www.protocol.https.HttpsClient.<init>(HttpsClient.java:264)
+	at java.base/sun.net.www.protocol.https.HttpsClient.New(HttpsClient.java:377)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.getNewHttpClient(AbstractDelegateHttpsURLConnection.java:193)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect0(HttpURLConnection.java:1252)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect(HttpURLConnection.java:1138)
+	at java.base/sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.connect(AbstractDelegateHttpsURLConnection.java:179)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getOutputStream0(HttpURLConnection.java:1461)
+	at java.base/sun.net.www.protocol.http.HttpURLConnection.getOutputStream(HttpURLConnection.java:1432)
+	at java.base/sun.net.www.protocol.https.HttpsURLConnectionImpl.getOutputStream(HttpsURLConnectionImpl.java:219)
+	at com.google.api.client.http.javanet.NetHttpRequest.execute(NetHttpRequest.java:113)
+	at com.google.api.client.http.javanet.NetHttpRequest.execute(NetHttpRequest.java:84)
+	at com.google.api.client.http.HttpRequest.execute(HttpRequest.java:1012)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.executeUnparsed(AbstractGoogleClientRequest.java:565)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.executeUnparsed(AbstractGoogleClientRequest.java:506)
+	at com.google.api.client.googleapis.services.AbstractGoogleClientRequest.execute(AbstractGoogleClientRequest.java:616)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.lambda$queryRpcSkipExceptionTranslation$32(HttpBigQueryRpc.java:1954)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.executeWithSpan(HttpBigQueryRpc.java:2210)
+	at com.google.cloud.bigquery.spi.v2.HttpBigQueryRpc.queryRpcSkipExceptionTranslation(HttpBigQueryRpc.java:1945)
+	at com.google.cloud.bigquery.BigQueryImpl$37.call(BigQueryImpl.java:2438)
+	at com.google.cloud.bigquery.BigQueryImpl$37.call(BigQueryImpl.java:2434)
+	at com.google.api.gax.retrying.DirectRetryingExecutor.submit(DirectRetryingExecutor.java:104)
+	at com.google.cloud.bigquery.BigQueryRetryHelper.run(BigQueryRetryHelper.java:120)
+	at com.google.cloud.bigquery.BigQueryRetryHelper.runWithRetries(BigQueryRetryHelper.java:74)
+	... 10 more
+[OVERALL], RunTime(ms), 6080
+[OVERALL], Throughput(ops/sec), 0.0
+[TOTAL_GCS_G1_Young_Generation], Count, 2
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 6
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.09868421052631579
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 2
+[TOTAL_GC_TIME], Time(ms), 6
+[TOTAL_GC_TIME_%], Time(%), 0.09868421052631579

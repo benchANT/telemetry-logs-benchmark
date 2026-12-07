@@ -1,0 +1,449 @@
+using project <redacted> in europe-west3
+using cache: false
+using job creation mode: required
+expected reservation: benchmark
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=13 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupA.tweaked.2 -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+Command line: -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=13 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=setupA.tweaked.2 -p bigquery.database=cluster_level_source_timestamp_idx_clientrequestid_noop -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupA.tweaked.2/query01
+searching for resource setupA.tweaked.2/query02
+searching for resource setupA.tweaked.2/query03
+searching for resource setupA.tweaked.2/query04
+searching for resource setupA.tweaked.2/query05
+searching for resource setupA.tweaked.2/query06
+searching for resource setupA.tweaked.2/query07
+searching for resource setupA.tweaked.2/query08
+searching for resource setupA.tweaked.2/query09
+searching for resource setupA.tweaked.2/query10
+searching for resource setupA.tweaked.2/query11
+searching for resource setupA.tweaked.2/query12
+searching for resource setupA.tweaked.2/query13
+searching for resource setupA.tweaked.2/query14
+searching for resource setupA.tweaked.2/query15
+searching for resource setupA.tweaked.2/query16
+searching for resource setupA.tweaked.2/query17
+searching for resource setupA.tweaked.2/query18
+searching for resource setupA.tweaked.2/query19
+queryid: 13
+query for queryid: -- setupA.tweaked.2: setupA.tweaked with the general duration parser (2026-11-09, user), as setupB: anchored regex
+-- [d.]hh:mm:ss[.f...] with any day count, fraction truncated to microseconds, NULL for anything else (GigaOm's
+-- parser handled only [1.]hh:mm:ss and failed the query otherwise).
+select distinct
+  Source,
+  max(RowCount) over (partition by Source) as MaxRowCount,
+  percentile_disc(Duration, 0.5) over (partition by Source) as P50,
+  percentile_disc(Duration, 0.9) over (partition by Source) as P90,
+  percentile_disc(Duration, 0.95) over (partition by Source) as P95
+from (
+  select
+    Source,
+    cast(json_extract_scalar(Properties, '$.rowCount') as int64) as RowCount,
+    (if(not regexp_contains(json_extract_scalar(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:\d+(?:\.\d+)?$'), null,
+        (((ifnull(cast(regexp_extract(json_extract_scalar(Properties, '$.duration'), r'^(\d+)\.\d+:\d+:\d+(?:\.\d+)?$') as int64), 0) * 24
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.duration'), r'^(?:\d+\.)?(\d+):\d+:\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.duration'), r'^(?:\d+\.)?\d+:(\d+):\d+(?:\.\d+)?$') as int64)) * 60
+            + cast(regexp_extract(json_extract_scalar(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:(\d+)(?:\.\d+)?$') as int64)) * 1000000
+        + cast(substr(concat(ifnull(regexp_extract(json_extract_scalar(Properties, '$.duration'), r'^(?:\d+\.)?\d+:\d+:\d+\.(\d+)$'), ''), '000000'), 1, 6) as int64))) / 1000000 as Duration
+  from
+    logs
+  where
+    Timestamp between
+      timestamp '2014-03-08 12:00:00'
+      and timestamp_add(timestamp '2014-03-08 12:00:00', interval 6 hour)
+    and starts_with(lower(Message), 'ingestioncompletionevent')
+    and Source in ('IMAGINEFIRST0', 'CLIMBSTEADY83', 'INTERNALFIRST79', 'WORKWITHIN77', 'ADOPTIONCUSTOMERS81', 'FIVENEARLY85', 'WHATABOUT98', 'PUBLICBRAINCHILD89', 'WATCHPREVIEW91', 'LATERYEARS87', 'GUTHRIESSCOTT93', 'THISSTORING16')
+    and regexp_contains(Properties, r"(?i)\bparquet\b")
+);
+
+Starting test.
+initializing BigQuery client
+BigQuery client TODO:
+	 cleanup
+	 optimize
+	 multithreading
+BigQuery client: debugging is set to: true
+BigQuery client: using dataset: cluster_level_source_timestamp_idx_clientrequestid_noop
+BigQuery client: library version: 2.74.0
+BigQuery client: using project: <redacted>
+BigQuery client: using location: europe-west3
+BigQuery client: using query cache: false
+BigQuery client: using job creation mode: JOB_CREATION_REQUIRED
+BigQuery client: expected reservation: benchmark
+BigQuery client: max attempts per request: 1
+BigQuery client: client init timestamp (run id in label 'run'): 1794297232153 = 2026-11-10T07:53:52.153Z
+BigQuery client: reservation check: check query job_vaAEnUJT3ZZcTTRrs2iJfpzZGDf7 ran with reservation_id=<redacted>:europe-west3.benchmark, edition=ENTERPRISE; expected: in reservation benchmark
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+
+Raw data measurement: will output to stdout.
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+	[Source=WORKWITHIN77,MaxRowCount=2056259,P50=78.561743,P90=134.778709,P95=139.536427,]
+	[Source=WATCHPREVIEW91,MaxRowCount=2080412,P50=71.733529,P90=124.230082,P95=132.799279,]
+	[Source=CLIMBSTEADY83,MaxRowCount=2141863,P50=71.450353,P90=130.88778,P95=136.958883,]
+	[Source=LATERYEARS87,MaxRowCount=1998259,P50=68.471612,P90=130.999188,P95=137.318381,]
+	[Source=INTERNALFIRST79,MaxRowCount=2068050,P50=80.192974,P90=130.133693,P95=137.331348,]
+	[Source=THISSTORING16,MaxRowCount=1858857,P50=76.68374,P90=125.990062,P95=135.832686,]
+	[Source=PUBLICBRAINCHILD89,MaxRowCount=2058567,P50=78.3395,P90=128.907865,P95=132.451944,]
+	[Source=WHATABOUT98,MaxRowCount=2033019,P50=76.802771,P90=130.809261,P95=135.719516,]
+	[Source=GUTHRIESSCOTT93,MaxRowCount=1907947,P50=76.420631,P90=134.90322,P95=140.433124,]
+	[Source=IMAGINEFIRST0,MaxRowCount=2066014,P50=81.417169,P90=134.368895,P95=137.771546,]
+	[Source=ADOPTIONCUSTOMERS81,MaxRowCount=1908325,P50=71.285137,P90=128.845551,P95=137.304746,]
+	[Source=FIVENEARLY85,MaxRowCount=1966315,P50=75.949748,P90=134.781476,P95=141.152974,]
+
+waiting for metrics to show up in stats...
+querying client metrics: SELECT  job_id, (SELECT value FROM UNNEST(labels) WHERE key = 'query') AS query_label,  state, error_result.reason AS error_reason,  CAST(UNIX_MILLIS(creation_time) AS STRING) AS creation_ms,  CAST(TIMESTAMP_DIFF(end_time, creation_time, MILLISECOND) AS STRING) AS duration_ms,  CAST(TIMESTAMP_DIFF(start_time, creation_time, MILLISECOND) AS STRING) AS pending_ms,  CAST(cache_hit AS STRING) AS cache_hit, CAST(total_slot_ms AS STRING) AS total_slot_ms,  CAST(total_bytes_processed AS STRING) AS total_bytes_processed,  CAST(total_bytes_billed AS STRING) AS total_bytes_billed,  reservation_id, edition, job_creation_reason.code AS job_creation_reason,  TO_JSON_STRING(query_info.optimization_details) AS optimizations,  search_statistics.index_usage_mode AS index_usage_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT r.code FROM UNNEST(search_statistics.index_unused_reasons) AS r), '|'), '')    AS index_unused_reasons,  bi_engine_statistics.bi_engine_mode AS bi_engine_mode,  bi_engine_statistics.acceleration_mode AS bi_engine_acceleration_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT CONCAT(r.code, ':', REPLACE(IFNULL(r.message, ''), ', ', '; '))    FROM UNNEST(bi_engine_statistics.bi_engine_reasons) AS r), '|'), '') AS bi_engine_reasons  FROM `region-europe-west3`.INFORMATION_SCHEMA.JOBS  WHERE creation_time >= TIMESTAMP_SUB(TIMESTAMP_MILLIS(1794297232153), INTERVAL 1 DAY)  AND EXISTS (SELECT 1 FROM UNNEST(labels) WHERE key = 'run' AND value = '1794297232153')  ORDER BY creation_time
+		 metric: {creation_ms=1794297239022, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=947, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=82, cache_hit=false, index_usage_mode=UNUSED, job_id=job_3OSgEbzcCWTdgJwuxFjJvHMZTRiH, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=26306, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297240173, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=758, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=89, cache_hit=false, index_usage_mode=UNUSED, job_id=job_ktR4j1zr-EMu5NhGALdnfI5wCmiL, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=22703, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297241022, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=757, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=92, cache_hit=false, index_usage_mode=UNUSED, job_id=job_ViClHnwnZKdGd_eHxPeXtmEGDMbU, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=21896, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297241889, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=708, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=84, cache_hit=false, index_usage_mode=UNUSED, job_id=job_jkHjx-ozyGpSwSyJdlFWo-BRQBiV, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=20850, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297242684, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=827, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=88, cache_hit=false, index_usage_mode=UNUSED, job_id=job_vV92Spz4Fv_i3fyChEeFj81J_ZRa, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=24805, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297243620, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=831, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=78, cache_hit=false, index_usage_mode=UNUSED, job_id=job_UtrCb9fk_ax1_P7hG0At0ndwYHlP, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=25633, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297244546, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=794, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=67, cache_hit=false, index_usage_mode=UNUSED, job_id=job_GX0B8f62PDddpyHyx2-fWFsu46Z7, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=23758, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297245425, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=781, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=98, cache_hit=false, index_usage_mode=UNUSED, job_id=job_E3z2DSF0nWuROu0UArvFRhjinLri, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=22735, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297246296, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=830, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=106, cache_hit=false, index_usage_mode=UNUSED, job_id=job_0dWECljR-2C6rUr54Px8X--T0Kg8, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=24388, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297247233, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=749, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=80, cache_hit=false, index_usage_mode=UNUSED, job_id=job_Z2PFDDcCVREjhGdwDGoXGAnKtQIU, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=21934, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297248088, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=794, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=92, cache_hit=false, index_usage_mode=UNUSED, job_id=job_mYJfsg-m3G2yIoyo67bBydkdS1Y3, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=23412, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297248976, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=753, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=83, cache_hit=false, index_usage_mode=UNUSED, job_id=job_aPMpAfOyXwuKD1UAf2TLskT0glQ_, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=22372, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297249830, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=716, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=58, cache_hit=false, index_usage_mode=UNUSED, job_id=job_FaNYHbFruvS7AAbBKsXSWfAyOk1j, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=21919, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297250629, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=787, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=92, cache_hit=false, index_usage_mode=UNUSED, job_id=job_22EtXMC-_aHmLsDt-oxt5djzGmSw, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=23257, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297251506, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=760, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=89, cache_hit=false, index_usage_mode=UNUSED, job_id=job_yD_JkwIvscyus1yVuIQzi2Wt9rsK, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=21387, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297252369, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=695, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=84, cache_hit=false, index_usage_mode=UNUSED, job_id=job_nRCFez2-8tnhcu0W0gnAKMfjQ_S6, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=20087, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297253177, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=735, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=85, cache_hit=false, index_usage_mode=UNUSED, job_id=job_FGIBnp97r5HV_RN5q4_05Lhpfaye, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=20531, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297254014, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=668, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=68, cache_hit=false, index_usage_mode=UNUSED, job_id=job_atlNy75XCed_ypcitp6SSxfAc_5o, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=19506, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297254784, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=695, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=67, cache_hit=false, index_usage_mode=UNUSED, job_id=job_HvhXyAK8uMP4kB1Z15NtOj_lBWGd, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=19780, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+		 metric: {creation_ms=1794297255590, edition=ENTERPRISE, query_label=query13---1threads, bi_engine_reasons=null, total_bytes_billed=8862564352, bi_engine_acceleration_mode=null, duration_ms=718, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=66, cache_hit=false, index_usage_mode=UNUSED, job_id=job_zAznxiB8yqnDA76c1rh6dH13sdlI, total_bytes_processed=8862268491, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=20013, optimizations=null, index_unused_reasons=UNSUPPORTED_SEARCH_PATTERN|UNINDEXED_SEARCH_FIELDS}
+reservation check: 20 of 20 jobs ran in reservation benchmark (OK)
+query, start_time, duration_ms
+ServerSide-query13-1clients,1794297239022,947
+ServerSide-query13-1clients,1794297240173,758
+ServerSide-query13-1clients,1794297241022,757
+ServerSide-query13-1clients,1794297241889,708
+ServerSide-query13-1clients,1794297242684,827
+ServerSide-query13-1clients,1794297243620,831
+ServerSide-query13-1clients,1794297244546,794
+ServerSide-query13-1clients,1794297245425,781
+ServerSide-query13-1clients,1794297246296,830
+ServerSide-query13-1clients,1794297247233,749
+ServerSide-query13-1clients,1794297248088,794
+ServerSide-query13-1clients,1794297248976,753
+ServerSide-query13-1clients,1794297249830,716
+ServerSide-query13-1clients,1794297250629,787
+ServerSide-query13-1clients,1794297251506,760
+ServerSide-query13-1clients,1794297252369,695
+ServerSide-query13-1clients,1794297253177,735
+ServerSide-query13-1clients,1794297254014,668
+ServerSide-query13-1clients,1794297254784,695
+ServerSide-query13-1clients,1794297255590,718
+Raw data measurement: will output to stdout.
+QUERY-query13 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query13,1794297240031,1139074
+QUERY-query13,1794297240907,875795
+QUERY-query13,1794297241755,847638
+QUERY-query13,1794297242567,811838
+QUERY-query13,1794297243482,915264
+QUERY-query13,1794297244422,940136
+QUERY-query13,1794297245310,887513
+QUERY-query13,1794297246179,868670
+QUERY-query13,1794297247096,916966
+QUERY-query13,1794297247955,859791
+QUERY-query13,1794297248850,894193
+QUERY-query13,1794297249712,861629
+QUERY-query13,1794297250514,802371
+QUERY-query13,1794297251390,875631
+QUERY-query13,1794297252241,851015
+QUERY-query13,1794297253047,806003
+QUERY-query13,1794297253883,837222
+QUERY-query13,1794297254659,774278
+QUERY-query13,1794297255451,793230
+QUERY-query13,1794297256298,846561
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794297272633,16333865
+[OVERALL], RunTime(ms), 40481
+[OVERALL], Throughput(ops/sec), 0.4940589412316889
+[TOTAL_GCS_G1_Young_Generation], Count, 2
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 6
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.014821768236950668
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 2
+[TOTAL_GC_TIME], Time(ms), 6
+[TOTAL_GC_TIME_%], Time(%), 0.014821768236950668
+[QUERY-query13], Total Operations, 20
+[QUERY-query13], Below is a summary of latency in microseconds:, -1
+[QUERY-query13], Average, 870240.9
+[QUERY-query13], Min, 774278
+[QUERY-query13], Max, 1139074
+[QUERY-query13], p1, 774278
+[QUERY-query13], p5, 793230
+[QUERY-query13], p50, 861629
+[QUERY-query13], p90, 940136
+[QUERY-query13], p95, 1139074
+[QUERY-query13], p99, 1139074
+[QUERY-query13], p99.9, 1139074
+[QUERY-query13], p99.99, 1139074
+[QUERY-query13], Return=OK, 20
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.6333865E7
+[CLEANUP], Min, 16333865
+[CLEANUP], Max, 16333865
+[CLEANUP], p1, 16333865
+[CLEANUP], p5, 16333865
+[CLEANUP], p50, 16333865
+[CLEANUP], p90, 16333865
+[CLEANUP], p95, 16333865
+[CLEANUP], p99, 16333865
+[CLEANUP], p99.9, 16333865
+[CLEANUP], p99.99, 16333865

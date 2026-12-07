@@ -1,0 +1,239 @@
+using project <redacted> in europe-west3
+using cache: false
+using job creation mode: required
+expected reservation: benchmark
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=prod.min -p bigquery.database=production_json_idx_hour -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+Command line: -t -db site.ycsb.db.BigQueryClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p bigquery.projectid=<redacted> -p bigquery.authfile=<redacted> -p bigquery.location=europe-west3 -p analytics.searchprefix=prod.min -p bigquery.database=production_json_idx_hour -p bigquery.usecache=false -p bigquery.jobcreationmode=required -p bigquery.reservation=benchmark
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource prod.min/query01
+searching for resource prod.min/query02
+searching for resource prod.min/query03
+searching for resource prod.min/query04
+searching for resource prod.min/query05
+searching for resource prod.min/query06
+searching for resource prod.min/query07
+searching for resource prod.min/query08
+searching for resource prod.min/query09
+searching for resource prod.min/query10
+searching for resource prod.min/query11
+searching for resource prod.min/query12
+searching for resource prod.min/query13
+searching for resource prod.min/query14
+searching for resource prod.min/query15
+searching for resource prod.min/query16
+searching for resource prod.min/query17
+searching for resource prod.min/query18
+searching for resource prod.min/query19
+queryid: 19
+query for queryid: with Data as (
+select
+  *
+from
+  logs
+where
+  Timestamp between
+    timestamp '2014-03-08 12:00:00'
+    and timestamp_add(timestamp '2014-03-08 12:00:00', interval 3 day)
+  and Source in ('IMAGINEFIRST0')
+),
+Downloading as (
+select
+  regexp_extract(Message, r"(?s).*?path:(.*)") as Path,
+  ClientRequestId as DownloadClientRequestId
+from
+  Data
+where
+  starts_with(lower(Message), 'downloading file path:')
+),
+IngestionCompletion as (
+select
+  regexp_extract(Message, r"(?s).*?path:(.*)") as Path,
+  ClientRequestId as CompleteClientRequestId
+from
+  Data
+where
+  starts_with(lower(Message), 'ingestioncompletionevent')
+)
+select
+  count(*) as Count
+from
+  Downloading d
+inner join
+  IngestionCompletion ic
+  on d.Path = ic.Path
+where
+  DownloadClientRequestId <> CompleteClientRequestId
+;
+
+Starting test.
+initializing BigQuery client
+BigQuery client TODO:
+	 cleanup
+	 optimize
+	 multithreading
+BigQuery client: debugging is set to: true
+BigQuery client: using dataset: production_json_idx_hour
+BigQuery client: library version: 2.74.0
+BigQuery client: using project: <redacted>
+BigQuery client: using location: europe-west3
+BigQuery client: using query cache: false
+BigQuery client: using job creation mode: JOB_CREATION_REQUIRED
+BigQuery client: expected reservation: benchmark
+BigQuery client: max attempts per request: 1
+BigQuery client: client init timestamp (run id in label 'run'): 1794871199200 = 2026-11-16T23:19:59.200Z
+BigQuery client: reservation check: check query job_3BbDyVDb1ElcX1dBXybAv8PKuK3T ran with reservation_id=<redacted>:europe-west3.benchmark, edition=ENTERPRISE; expected: in reservation benchmark
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Count=0,]
+
+Raw data measurement: will output to stdout.
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+waiting for metrics to show up in stats...
+querying client metrics: SELECT  job_id, (SELECT value FROM UNNEST(labels) WHERE key = 'query') AS query_label,  state, error_result.reason AS error_reason,  CAST(UNIX_MILLIS(creation_time) AS STRING) AS creation_ms,  CAST(TIMESTAMP_DIFF(end_time, creation_time, MILLISECOND) AS STRING) AS duration_ms,  CAST(TIMESTAMP_DIFF(start_time, creation_time, MILLISECOND) AS STRING) AS pending_ms,  CAST(cache_hit AS STRING) AS cache_hit, CAST(total_slot_ms AS STRING) AS total_slot_ms,  CAST(total_bytes_processed AS STRING) AS total_bytes_processed,  CAST(total_bytes_billed AS STRING) AS total_bytes_billed,  reservation_id, edition, job_creation_reason.code AS job_creation_reason,  TO_JSON_STRING(query_info.optimization_details) AS optimizations,  search_statistics.index_usage_mode AS index_usage_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT r.code FROM UNNEST(search_statistics.index_unused_reasons) AS r), '|'), '')    AS index_unused_reasons,  bi_engine_statistics.bi_engine_mode AS bi_engine_mode,  bi_engine_statistics.acceleration_mode AS bi_engine_acceleration_mode,  NULLIF(ARRAY_TO_STRING(ARRAY(SELECT CONCAT(r.code, ':', REPLACE(IFNULL(r.message, ''), ', ', '; '))    FROM UNNEST(bi_engine_statistics.bi_engine_reasons) AS r), '|'), '') AS bi_engine_reasons  FROM `region-europe-west3`.INFORMATION_SCHEMA.JOBS  WHERE creation_time >= TIMESTAMP_SUB(TIMESTAMP_MILLIS(1794871199200), INTERVAL 1 DAY)  AND EXISTS (SELECT 1 FROM UNNEST(labels) WHERE key = 'run' AND value = '1794871199200')  ORDER BY creation_time
+		 metric: {creation_ms=1794871206039, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=41327, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=101, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_9RaaYXBBHgpMtk48RnD3muoqNIGh, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=2055234, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871247942, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=35227, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=99, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_ivwDZL6jx16qTFfofRbQtPZj0tFY, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1750947, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871283877, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=38321, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=97, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_EIeVyRsWHYwum2-iU-SV1iScJrT5, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1946550, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871323213, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=37156, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=102, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_UNCkA2aECURadq2W2Md00DvUOE2p, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1847184, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871361351, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=37481, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=94, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_johriwS2GntfmcQwkYnyjt4eDAvO, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1863374, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871399501, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=34970, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=95, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_MPePJMcm94ftG6055WtZRC5kjaFc, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1738455, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871435022, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=36875, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=96, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_CsSalGtU6l8RkXrYiKW67v8X2tVo, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1834398, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871472307, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=39903, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=85, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_MM9GhNA2aqT-oc7946Totp2Pn94R, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1985346, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871512788, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=36510, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=105, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_DDvRWL_fTiHNe0w4-qmgpuxfuIvJ, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1854562, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871549925, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=36501, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=107, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_rdDVa8XvdvGw1OuaUxk5tZJlm64v, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1813337, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871586854, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=38281, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=95, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_UBCX4Urv8RJqI3pczFvj6NbHN549, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1936219, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871625619, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=39674, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=102, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_mdcnISkVyD8fdWzCNx6nWn69-3yd, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=2008152, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871665880, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=37780, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=88, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_EKe-EdqjqvttNAp_qCbUQ2ojFVr3, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1918674, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871704345, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=41945, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=100, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_jyF1eiVF3pELFxY87njiQ2uW7cd_, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=2086232, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871748875, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=37415, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=106, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_y5KGJSs3YQKFjRWNaVECMRQ8kEj6, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1859892, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871786635, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=39637, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=85, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_DLGsnILZaII9sAQNk9sqNasucAhf, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1997543, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871826962, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=41083, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=92, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_WCHTXRekDa8nXC_Tt0KyN00oRVuZ, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=2043070, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871868454, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=39817, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=110, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_pTYA5blQj4sSfpxqxc7DzqtsF1Wx, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1978828, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871908628, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=36795, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=89, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_Yt9AjDz_b4eWZwV_Ydr5Gdw2iGor, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=1858216, optimizations=null, index_unused_reasons=null}
+		 metric: {creation_ms=1794871945776, edition=ENTERPRISE, query_label=query19---1threads, bi_engine_reasons=null, total_bytes_billed=437507850240, bi_engine_acceleration_mode=null, duration_ms=40346, reservation_id=<redacted>:europe-west3.benchmark, error_reason=null, pending_ms=88, cache_hit=false, index_usage_mode=FULLY_USED, job_id=job_asYCKYYKJnXY0C7GPoHpBO4doMkq, total_bytes_processed=437507366323, job_creation_reason=REQUESTED, state=DONE, bi_engine_mode=null, total_slot_ms=2035001, optimizations=null, index_unused_reasons=null}
+reservation check: 20 of 20 jobs ran in reservation benchmark (OK)
+query, start_time, duration_ms
+ServerSide-query19-1clients,1794871206039,41327
+ServerSide-query19-1clients,1794871247942,35227
+ServerSide-query19-1clients,1794871283877,38321
+ServerSide-query19-1clients,1794871323213,37156
+ServerSide-query19-1clients,1794871361351,37481
+ServerSide-query19-1clients,1794871399501,34970
+ServerSide-query19-1clients,1794871435022,36875
+ServerSide-query19-1clients,1794871472307,39903
+ServerSide-query19-1clients,1794871512788,36510
+ServerSide-query19-1clients,1794871549925,36501
+ServerSide-query19-1clients,1794871586854,38281
+ServerSide-query19-1clients,1794871625619,39674
+ServerSide-query19-1clients,1794871665880,37780
+ServerSide-query19-1clients,1794871704345,41945
+ServerSide-query19-1clients,1794871748875,37415
+ServerSide-query19-1clients,1794871786635,39637
+ServerSide-query19-1clients,1794871826962,41083
+ServerSide-query19-1clients,1794871868454,39817
+ServerSide-query19-1clients,1794871908628,36795
+ServerSide-query19-1clients,1794871945776,40346
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794872002404,15936819
+QUERY-query19 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query19,1794871247952,41916598
+QUERY-query19,1794871283874,35920738
+QUERY-query19,1794871323228,39354472
+QUERY-query19,1794871361362,38134488
+QUERY-query19,1794871399514,38155015
+QUERY-query19,1794871435040,35526795
+QUERY-query19,1794871472321,37277793
+QUERY-query19,1794871512787,40464783
+QUERY-query19,1794871549939,37153467
+QUERY-query19,1794871586868,36928615
+QUERY-query19,1794871625649,38781909
+QUERY-query19,1794871665878,40228318
+QUERY-query19,1794871704355,38477868
+QUERY-query19,1794871748878,44521945
+QUERY-query19,1794871786650,37771937
+QUERY-query19,1794871826971,40321012
+QUERY-query19,1794871868449,41478995
+QUERY-query19,1794871908622,40172413
+QUERY-query19,1794871945789,37167296
+QUERY-query19,1794871986467,40677355
+[OVERALL], RunTime(ms), 803206
+[OVERALL], Throughput(ops/sec), 0.024900212398811763
+[TOTAL_GCS_G1_Young_Generation], Count, 2
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 6
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 7.470063719643528E-4
+[TOTAL_GCS_G1_Concurrent_GC], Count, 0
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 2
+[TOTAL_GC_TIME], Time(ms), 6
+[TOTAL_GC_TIME_%], Time(%), 7.470063719643528E-4
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.5936819E7
+[CLEANUP], Min, 15936819
+[CLEANUP], Max, 15936819
+[CLEANUP], p1, 15936819
+[CLEANUP], p5, 15936819
+[CLEANUP], p50, 15936819
+[CLEANUP], p90, 15936819
+[CLEANUP], p95, 15936819
+[CLEANUP], p99, 15936819
+[CLEANUP], p99.9, 15936819
+[CLEANUP], p99.99, 15936819
+[QUERY-query19], Total Operations, 20
+[QUERY-query19], Below is a summary of latency in microseconds:, -1
+[QUERY-query19], Average, 3.90215906E7
+[QUERY-query19], Min, 35526795
+[QUERY-query19], Max, 44521945
+[QUERY-query19], p1, 35526795
+[QUERY-query19], p5, 35920738
+[QUERY-query19], p50, 38781909
+[QUERY-query19], p90, 41916598
+[QUERY-query19], p95, 44521945
+[QUERY-query19], p99, 44521945
+[QUERY-query19], p99.9, 44521945
+[QUERY-query19], p99.99, 44521945
+[QUERY-query19], Return=OK, 20
