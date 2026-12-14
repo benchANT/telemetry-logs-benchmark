@@ -1,0 +1,1074 @@
+using warehouse GEN1_SMALL_DEFAULT
+using cache: false
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupB.tweak.2 -p snowflake.database=variant_schema_ordered_cluster_day_level_source_hour -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+Command line: -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupB.tweak.2 -p snowflake.database=variant_schema_ordered_cluster_day_level_source_hour -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupB.tweak.2/query01
+searching for resource setupB.tweak.2/query02
+searching for resource setupB.tweak.2/query03
+searching for resource setupB.tweak.2/query04
+searching for resource setupB.tweak.2/query05
+searching for resource setupB.tweak.2/query06
+searching for resource setupB.tweak.2/query07
+searching for resource setupB.tweak.2/query08
+searching for resource setupB.tweak.2/query09
+searching for resource setupB.tweak.2/query10
+searching for resource setupB.tweak.2/query11
+searching for resource setupB.tweak.2/query12
+searching for resource setupB.tweak.2/query13
+searching for resource setupB.tweak.2/query14
+searching for resource setupB.tweak.2/query15
+searching for resource setupB.tweak.2/query16
+searching for resource setupB.tweak.2/query17
+searching for resource setupB.tweak.2/query18
+searching for resource setupB.tweak.2/query19
+queryid: 19
+query for queryid: with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+
+Starting test.
+initializing Snowflake client
+Snowflake client: debugging is set to: true
+Snowflake client: using user: <redacted>
+Snowflake client: using password: null
+Snowflake client: using account: <redacted>
+Snowflake client: using database: variant_schema_ordered_cluster_day_level_source_hour
+Snowflake client: using warehouse: GEN1_SMALL_DEFAULT
+Snowflake client: using queryTimeout: null
+Snowflake client: using token: ******
+Okt. 23, 2026 6:29:46 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Opening session with server: https://<redacted-host>/, account: <redacted>, user: <redacted>, password is provided, role: null, database: variant_schema_ordered_cluster_day_level_source_hour, schema: null, warehouse: GEN1_SMALL_DEFAULT, validate default parameters: null, authenticator: snowflake, ocsp mode: FAIL_OPEN, passcode in password: null, passcode is not provided, private key is not provided, disable socks proxy: null, application: null, app id: JDBC, app version: 4.1.0, login timeout: null, retry timeout: null, network timeout: null, query timeout: null, connection timeout: null, socket timeout: null, tracing: null, private key file: null, private key base 64: not provided, private key pwd is not provided, enable_diagnostics: null, diagnostics_allowlist_path: null, session parameters: client store temporary credential: null, gzip disabled: null, browser response timeout: null
+Okt. 23, 2026 6:29:46 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Connecting to GLOBAL Snowflake domain
+Snowflake client: disabling Snowflake cache via 'alter session set USE_CACHED_RESULT = FALSE'
+Snowflake client: server version: 10.38.101
+Snowflake client: current database: VARIANT_SCHEMA_ORDERED_CLUSTER_DAY_LEVEL_SOURCE_HOUR
+Snowflake client: current schema: null
+Snowflake client: current role: SYSADMIN
+Snowflake client: current warehouse: GEN1_SMALL_DEFAULT vs GEN1_SMALL_DEFAULT
+Snowflake client: warehouse GEN1_SMALL_DEFAULT:	name=GEN1_SMALL_DEFAULT
+	state=STARTED
+	type=STANDARD
+	size=Small
+	running=0
+	queued=0
+	is_default=N
+	is_current=Y
+	auto_suspend=null
+	auto_resume=false
+	available= 100
+	provisioning=0
+	quiescing=0
+	other=0
+	created_on=2026-10-16 07:30:00.266 -0700
+	resumed_on=2026-10-22 21:55:41.010 -0700
+	updated_on=2026-10-22 21:55:41.010 -0700
+	owner=SYSADMIN
+	comment=
+	resource_monitor=null
+	actives=2
+	pendings=0
+	failed=0
+	suspended=0
+	uuid=93609556
+	owner_role_type=ROLE
+	resource_constraint=STANDARD_GEN_1
+	generation=1
+	query_throughput_multiplier=null
+	max_query_performance_level=null
+	disabled_reasons=null
+	tables=null
+
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Count=0,]
+
+Raw data measurement: will output to stdout.
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+Snowflake client: all threads finished, collecting server-side query metrics
+waiting for metrics to show up in stats...
+querying client metrics for query tag: query19---1 threads
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1271, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772987632}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1172, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772989016}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1249, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772990270}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1208, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772991590}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1141, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772992857}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1204, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772994071}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1184, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772995332}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1155, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772996606}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1202, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772997816}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1125, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792772999155}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1267, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773000334}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1288, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773001708}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1188, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773003056}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1165, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773004311}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1230, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773005572}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1160, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773006921}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1525, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773008220}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1480, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773009816}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1200, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773011370}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1292, query_text=with Data as ( 
+select 
+  Message, ClientRequestId
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source in ('IMAGINEFIRST0') 
+  and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+), 
+Downloading as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as DownloadClientRequestId 
+from  
+  Data 
+where 
+  Message ILIKE 'downloading file path:%' 
+), 
+IngestionCompletion as ( 
+select 
+  regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path, 
+  ClientRequestId as CompleteClientRequestId 
+from 
+  Data 
+where 
+  Message ILIKE 'ingestioncompletionevent%' 
+) 
+select 
+  count(*) as "Count" 
+from 
+  Downloading d 
+inner join 
+  IngestionCompletion ic 
+  on d.Path = ic.path 
+where 
+  DownloadClientRequestId <> CompleteClientRequestId 
+;
+, start_ms=1792773012648}
+query, start_time, duration_ms
+ServerSide-query19-1clients,1792772987632,1271
+ServerSide-query19-1clients,1792772989016,1172
+ServerSide-query19-1clients,1792772990270,1249
+ServerSide-query19-1clients,1792772991590,1208
+ServerSide-query19-1clients,1792772992857,1141
+ServerSide-query19-1clients,1792772994071,1204
+ServerSide-query19-1clients,1792772995332,1184
+ServerSide-query19-1clients,1792772996606,1155
+ServerSide-query19-1clients,1792772997816,1202
+ServerSide-query19-1clients,1792772999155,1125
+ServerSide-query19-1clients,1792773000334,1267
+ServerSide-query19-1clients,1792773001708,1288
+ServerSide-query19-1clients,1792773003056,1188
+ServerSide-query19-1clients,1792773004311,1165
+ServerSide-query19-1clients,1792773005572,1230
+ServerSide-query19-1clients,1792773006921,1160
+ServerSide-query19-1clients,1792773008220,1525
+ServerSide-query19-1clients,1792773009816,1480
+ServerSide-query19-1clients,1792773011370,1200
+ServerSide-query19-1clients,1792773012648,1292
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1792773029761,15625477
+QUERY-query19 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query19,1792772989112,1367548
+QUERY-query19,1792772990380,1267768
+QUERY-query19,1792772991703,1322848
+QUERY-query19,1792772992985,1282502
+QUERY-query19,1792772994186,1200032
+QUERY-query19,1792772995457,1272223
+QUERY-query19,1792772996732,1273968
+QUERY-query19,1792772997939,1207869
+QUERY-query19,1792772999219,1278565
+QUERY-query19,1792773000461,1242246
+QUERY-query19,1792773001803,1342761
+QUERY-query19,1792773003178,1376158
+QUERY-query19,1792773004429,1249553
+QUERY-query19,1792773005669,1239731
+QUERY-query19,1792773006994,1324865
+QUERY-query19,1792773008265,1271500
+QUERY-query19,1792773009942,1677338
+QUERY-query19,1792773011489,1547372
+QUERY-query19,1792773012760,1270028
+QUERY-query19,1792773014136,1375108
+[OVERALL], RunTime(ms), 44010
+[OVERALL], Throughput(ops/sec), 0.4544421722335833
+[TOTAL_GCS_G1_Young_Generation], Count, 3
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 14
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.03181095205635083
+[TOTAL_GCS_G1_Concurrent_GC], Count, 2
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 1
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0022722108611679163
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 5
+[TOTAL_GC_TIME], Time(ms), 15
+[TOTAL_GC_TIME_%], Time(%), 0.03408316291751875
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.5625477E7
+[CLEANUP], Min, 15625477
+[CLEANUP], Max, 15625477
+[CLEANUP], p1, 15625477
+[CLEANUP], p5, 15625477
+[CLEANUP], p50, 15625477
+[CLEANUP], p90, 15625477
+[CLEANUP], p95, 15625477
+[CLEANUP], p99, 15625477
+[CLEANUP], p99.9, 15625477
+[CLEANUP], p99.99, 15625477
+[QUERY-query19], Total Operations, 20
+[QUERY-query19], Below is a summary of latency in microseconds:, -1
+[QUERY-query19], Average, 1319499.15
+[QUERY-query19], Min, 1200032
+[QUERY-query19], Max, 1677338
+[QUERY-query19], p1, 1200032
+[QUERY-query19], p5, 1207869
+[QUERY-query19], p50, 1278565
+[QUERY-query19], p90, 1547372
+[QUERY-query19], p95, 1677338
+[QUERY-query19], p99, 1677338
+[QUERY-query19], p99.9, 1677338
+[QUERY-query19], p99.99, 1677338
+[QUERY-query19], Return=OK, 20

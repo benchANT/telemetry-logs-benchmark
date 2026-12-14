@@ -1,0 +1,1176 @@
+using warehouse GEN2_XSMALL
+using cache: false
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=17 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupA.fix -p snowflake.database=simple_schema -p snowflake.warehouse=GEN2_XSMALL -p snowflake.usecache=false
+Command line: -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=17 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupA.fix -p snowflake.database=simple_schema -p snowflake.warehouse=GEN2_XSMALL -p snowflake.usecache=false
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupA.fix/query01
+searching for resource setupA.fix/query02
+searching for resource setupA.fix/query03
+searching for resource setupA.fix/query04
+searching for resource setupA.fix/query05
+searching for resource setupA.fix/query06
+searching for resource setupA.fix/query07
+searching for resource setupA.fix/query08
+searching for resource setupA.fix/query09
+searching for resource setupA.fix/query10
+searching for resource setupA.fix/query11
+searching for resource setupA.fix/query12
+searching for resource setupA.fix/query13
+searching for resource setupA.fix/query14
+searching for resource setupA.fix/query15
+searching for resource setupA.fix/query16
+searching for resource setupA.fix/query17
+searching for resource setupA.fix/query18
+searching for resource setupA.fix/query19
+queryid: 17
+query for queryid: with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+
+Starting test.
+initializing Snowflake client
+Snowflake client: debugging is set to: true
+Snowflake client: using user: <redacted>
+Snowflake client: using password: null
+Snowflake client: using account: <redacted>
+Snowflake client: using database: simple_schema
+Snowflake client: using warehouse: GEN2_XSMALL
+Snowflake client: using queryTimeout: null
+Snowflake client: using token: ******
+Nov. 09, 2026 10:06:32 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Opening session with server: https://<redacted-host>/, account: <redacted>, user: <redacted>, password is provided, role: null, database: simple_schema, schema: null, warehouse: GEN2_XSMALL, validate default parameters: null, authenticator: snowflake, ocsp mode: FAIL_OPEN, passcode in password: null, passcode is not provided, private key is not provided, disable socks proxy: null, application: null, app id: JDBC, app version: 4.1.0, login timeout: null, retry timeout: null, network timeout: null, query timeout: null, connection timeout: null, socket timeout: null, tracing: null, private key file: null, private key base 64: not provided, private key pwd is not provided, enable_diagnostics: null, diagnostics_allowlist_path: null, session parameters: client store temporary credential: null, gzip disabled: null, browser response timeout: null
+Nov. 09, 2026 10:06:32 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Connecting to GLOBAL Snowflake domain
+Snowflake client: disabling Snowflake cache via 'alter session set USE_CACHED_RESULT = FALSE'
+Snowflake client: server version: 10.40.103
+Snowflake client: current database: SIMPLE_SCHEMA
+Snowflake client: current schema: null
+Snowflake client: current role: SYSADMIN
+Snowflake client: current warehouse: GEN2_XSMALL vs GEN2_XSMALL
+Snowflake client: warehouse GEN2_XSMALL:	name=GEN2_XSMALL
+	state=STARTED
+	type=STANDARD
+	size=X-Small
+	min_cluster_count=1
+	max_cluster_count=1
+	started_clusters=1
+	running=0
+	queued=0
+	is_default=N
+	is_current=Y
+	auto_suspend=null
+	auto_resume=false
+	available= 100
+	provisioning=0
+	quiescing=0
+	other=0
+	created_on=2026-10-20 02:40:39.752 -0700
+	resumed_on=2026-11-09 12:15:43.322 -0800
+	updated_on=2026-11-09 12:15:43.322 -0800
+	owner=SYSADMIN
+	comment=
+	enable_query_acceleration=false
+	query_acceleration_max_scale_factor=8
+	resource_monitor=null
+	actives=1
+	pendings=0
+	failed=0
+	suspended=0
+	uuid=93609716
+	scaling_policy=STANDARD
+	owner_role_type=ROLE
+	resource_constraint=STANDARD_GEN_2
+	generation=2
+	query_throughput_multiplier=null
+	max_query_performance_level=null
+	disabled_reasons=null
+	tables=null
+
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+Raw data measurement: will output to stdout.
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+	[ICTABLE=fingerEvents,TOTALROWS=1159478824,]
+	[ICTABLE=borderEvents,TOTALROWS=1101475075,]
+	[ICTABLE=lampEvents,TOTALROWS=1035573906,]
+	[ICTABLE=bedsEvents,TOTALROWS=992002882,]
+	[ICTABLE=dollEvents,TOTALROWS=978128491,]
+	[ICTABLE=moveEvents,TOTALROWS=971268656,]
+	[ICTABLE=sleetEvents,TOTALROWS=967270008,]
+	[ICTABLE=buildingEvents,TOTALROWS=948408502,]
+	[ICTABLE=fatherEvents,TOTALROWS=931325083,]
+	[ICTABLE=riverEvents,TOTALROWS=918312830,]
+
+Snowflake client: all threads finished, collecting server-side query metrics
+waiting for metrics to show up in stats...
+querying client metrics for query tag: query17---1 threads
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=13772, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258393972}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=13907, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258407861}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=14424, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258421844}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=13342, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258436334}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12370, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258449774}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=13549, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258462702}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12666, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258476323}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=13934, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258489077}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=14006, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258503072}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=14305, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258517168}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=15344, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258531796}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12002, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258547260}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=15366, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258559330}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12618, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258574831}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=16901, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258587515}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12543, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258604585}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=15189, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258617183}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=11746, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258632439}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=12455, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258644278}
+		 metric: {query_tag=query17---1 threads, execution_status=SUCCESS, total_elapsed_time=14479, query_text=with Data as (
+select 
+  Message, ClientRequestId, PARSE_JSON(Properties) as Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')  
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand')
+) 
+select 
+  icTable,
+  sum(cast(l.Properties:rowCount as int)) as TotalRows 
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  icTable 
+order by 
+  TotalRows desc nulls last
+limit 10
+;
+, start_ms=1794258656813}
+query, start_time, duration_ms
+ServerSide-query17-1clients,1794258393972,13772
+ServerSide-query17-1clients,1794258407861,13907
+ServerSide-query17-1clients,1794258421844,14424
+ServerSide-query17-1clients,1794258436334,13342
+ServerSide-query17-1clients,1794258449774,12370
+ServerSide-query17-1clients,1794258462702,13549
+ServerSide-query17-1clients,1794258476323,12666
+ServerSide-query17-1clients,1794258489077,13934
+ServerSide-query17-1clients,1794258503072,14006
+ServerSide-query17-1clients,1794258517168,14305
+ServerSide-query17-1clients,1794258531796,15344
+ServerSide-query17-1clients,1794258547260,12002
+ServerSide-query17-1clients,1794258559330,15366
+ServerSide-query17-1clients,1794258574831,12618
+ServerSide-query17-1clients,1794258587515,16901
+ServerSide-query17-1clients,1794258604585,12543
+ServerSide-query17-1clients,1794258617183,15189
+ServerSide-query17-1clients,1794258632439,11746
+ServerSide-query17-1clients,1794258644278,12455
+ServerSide-query17-1clients,1794258656813,14479
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794258687701,16276286
+QUERY-query17 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query17,1794258407938,13895205
+QUERY-query17,1794258421915,13977111
+QUERY-query17,1794258436402,14489089
+QUERY-query17,1794258449814,13411383
+QUERY-query17,1794258462329,12515601
+QUERY-query17,1794258476385,14055415
+QUERY-query17,1794258489149,12764333
+QUERY-query17,1794258503140,13992079
+QUERY-query17,1794258517214,14073634
+QUERY-query17,1794258531619,14405797
+QUERY-query17,1794258547273,15654462
+QUERY-query17,1794258559392,12119861
+QUERY-query17,1794258574825,15432257
+QUERY-query17,1794258587582,12758209
+QUERY-query17,1794258604548,16966861
+QUERY-query17,1794258617258,12709314
+QUERY-query17,1794258632504,15246110
+QUERY-query17,1794258644325,11822437
+QUERY-query17,1794258656866,12540651
+QUERY-query17,1794258671425,14558945
+[OVERALL], RunTime(ms), 295686
+[OVERALL], Throughput(ops/sec), 0.06763932008955446
+[TOTAL_GCS_G1_Young_Generation], Count, 3
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 11
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.003720162604925495
+[TOTAL_GCS_G1_Concurrent_GC], Count, 2
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 2
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 6.763932008955446E-4
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 5
+[TOTAL_GC_TIME], Time(ms), 13
+[TOTAL_GC_TIME_%], Time(%), 0.00439655580582104
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.6276286E7
+[CLEANUP], Min, 16276286
+[CLEANUP], Max, 16276286
+[CLEANUP], p1, 16276286
+[CLEANUP], p5, 16276286
+[CLEANUP], p50, 16276286
+[CLEANUP], p90, 16276286
+[CLEANUP], p95, 16276286
+[CLEANUP], p99, 16276286
+[CLEANUP], p99.9, 16276286
+[CLEANUP], p99.99, 16276286
+[QUERY-query17], Total Operations, 20
+[QUERY-query17], Below is a summary of latency in microseconds:, -1
+[QUERY-query17], Average, 1.38694377E7
+[QUERY-query17], Min, 11822437
+[QUERY-query17], Max, 16966861
+[QUERY-query17], p1, 11822437
+[QUERY-query17], p5, 12119861
+[QUERY-query17], p50, 13992079
+[QUERY-query17], p90, 15654462
+[QUERY-query17], p95, 16966861
+[QUERY-query17], p99, 16966861
+[QUERY-query17], p99.9, 16966861
+[QUERY-query17], p99.99, 16966861
+[QUERY-query17], Return=OK, 20

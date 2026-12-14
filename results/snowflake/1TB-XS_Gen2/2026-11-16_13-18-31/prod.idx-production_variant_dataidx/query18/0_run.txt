@@ -1,0 +1,2028 @@
+using warehouse GEN2_XSMALL
+using cache: false
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=18 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=prod.idx -p snowflake.database=production_variant_dataidx -p snowflake.warehouse=GEN2_XSMALL -p snowflake.usecache=false
+Command line: -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=18 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=prod.idx -p snowflake.database=production_variant_dataidx -p snowflake.warehouse=GEN2_XSMALL -p snowflake.usecache=false
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource prod.idx/query01
+searching for resource prod.idx/query02
+searching for resource prod.idx/query03
+searching for resource prod.idx/query04
+searching for resource prod.idx/query05
+searching for resource prod.idx/query06
+searching for resource prod.idx/query07
+searching for resource prod.idx/query08
+searching for resource prod.idx/query09
+searching for resource prod.idx/query10
+searching for resource prod.idx/query11
+searching for resource prod.idx/query12
+searching for resource prod.idx/query13
+searching for resource prod.idx/query14
+searching for resource prod.idx/query15
+searching for resource prod.idx/query16
+searching for resource prod.idx/query17
+searching for resource prod.idx/query18
+searching for resource prod.idx/query19
+queryid: 18
+query for queryid: with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+
+Starting test.
+initializing Snowflake client
+Snowflake client: debugging is set to: true
+Snowflake client: using user: <redacted>
+Snowflake client: using password: null
+Snowflake client: using account: <redacted>
+Snowflake client: using database: production_variant_dataidx
+Snowflake client: using warehouse: GEN2_XSMALL
+Snowflake client: using queryTimeout: null
+Snowflake client: using token: ******
+Nov. 16, 2026 1:47:01 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Opening session with server: https://<redacted-host>/, account: <redacted>, user: <redacted>, password is provided, role: null, database: production_variant_dataidx, schema: null, warehouse: GEN2_XSMALL, validate default parameters: null, authenticator: snowflake, ocsp mode: FAIL_OPEN, passcode in password: null, passcode is not provided, private key is not provided, disable socks proxy: null, application: null, app id: JDBC, app version: 4.1.0, login timeout: null, retry timeout: null, network timeout: null, query timeout: null, connection timeout: null, socket timeout: null, tracing: null, private key file: null, private key base 64: not provided, private key pwd is not provided, enable_diagnostics: null, diagnostics_allowlist_path: null, session parameters: client store temporary credential: null, gzip disabled: null, browser response timeout: null
+Nov. 16, 2026 1:47:01 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Connecting to GLOBAL Snowflake domain
+Snowflake client: disabling Snowflake cache via 'alter session set USE_CACHED_RESULT = FALSE'
+Snowflake client: server version: 10.41.101
+Snowflake client: current database: PRODUCTION_VARIANT_DATAIDX
+Snowflake client: current schema: null
+Snowflake client: current role: SYSADMIN
+Snowflake client: current warehouse: GEN2_XSMALL vs GEN2_XSMALL
+Snowflake client: warehouse GEN2_XSMALL:	name=GEN2_XSMALL
+	state=STARTED
+	type=STANDARD
+	size=X-Small
+	min_cluster_count=1
+	max_cluster_count=1
+	started_clusters=1
+	running=0
+	queued=0
+	is_default=N
+	is_current=Y
+	auto_suspend=null
+	auto_resume=false
+	available= 100
+	provisioning=0
+	quiescing=0
+	other=0
+	created_on=2026-10-20 02:40:39.752 -0700
+	resumed_on=2026-11-15 22:50:09.298 -0800
+	updated_on=2026-11-15 22:50:09.299 -0800
+	owner=SYSADMIN
+	comment=
+	enable_query_acceleration=false
+	query_acceleration_max_scale_factor=8
+	resource_monitor=null
+	actives=1
+	pendings=0
+	failed=0
+	suspended=0
+	uuid=93609716
+	scaling_policy=STANDARD
+	owner_role_type=ROLE
+	resource_constraint=STANDARD_GEN_2
+	generation=2
+	query_throughput_multiplier=null
+	max_query_performance_level=null
+	disabled_reasons=null
+	tables=null
+
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+
+Raw data measurement: will output to stdout.
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+
+	[Format=avro,Table=shockEvents,Rows=530162628,]
+	[Format=avro,Table=shopEvents,Rows=436412980,]
+	[Format=avro,Table=buildingEvents,Rows=419939456,]
+	[Format=avro,Table=thunderEvents,Rows=398595180,]
+	[Format=avro,Table=tongueEvents,Rows=385499112,]
+	[Format=avro,Table=receiptEvents,Rows=368917432,]
+	[Format=avro,Table=toothEvents,Rows=361214576,]
+	[Format=avro,Table=representativeEvents,Rows=358763780,]
+	[Format=avro,Table=increaseEvents,Rows=358707248,]
+	[Format=avro,Table=hoseEvents,Rows=350824156,]
+	[Format=csv,Table=sleetEvents,Rows=450930651,]
+	[Format=csv,Table=monthEvents,Rows=429203887,]
+	[Format=csv,Table=borderEvents,Rows=423705402,]
+	[Format=csv,Table=robinEvents,Rows=399034206,]
+	[Format=csv,Table=biteEvents,Rows=395034109,]
+	[Format=csv,Table=sailEvents,Rows=391618894,]
+	[Format=csv,Table=faceEvents,Rows=390752667,]
+	[Format=csv,Table=rainEvents,Rows=372221703,]
+	[Format=csv,Table=businessEvents,Rows=368565161,]
+	[Format=csv,Table=marketEvents,Rows=365896870,]
+	[Format=json,Table=lampEvents,Rows=541812576,]
+	[Format=json,Table=seedEvents,Rows=491989674,]
+	[Format=json,Table=moveEvents,Rows=473218730,]
+	[Format=json,Table=borderEvents,Rows=472140688,]
+	[Format=json,Table=hillEvents,Rows=445262204,]
+	[Format=json,Table=flyEvents,Rows=433562838,]
+	[Format=json,Table=smashEvents,Rows=421701476,]
+	[Format=json,Table=islandEvents,Rows=407852158,]
+	[Format=json,Table=basinEvents,Rows=392948942,]
+	[Format=json,Table=dockEvents,Rows=390707304,]
+	[Format=parquet,Table=fingerEvents,Rows=519829048,]
+	[Format=parquet,Table=galleyEvents,Rows=430854225,]
+	[Format=parquet,Table=lightEvents,Rows=394719088,]
+	[Format=parquet,Table=goldfishEvents,Rows=375485088,]
+	[Format=parquet,Table=trainEvents,Rows=374906722,]
+	[Format=parquet,Table=heartEvents,Rows=355022731,]
+	[Format=parquet,Table=bucketEvents,Rows=349816506,]
+	[Format=parquet,Table=laceEvents,Rows=347099172,]
+	[Format=parquet,Table=keyEvents,Rows=346646772,]
+	[Format=parquet,Table=kittyEvents,Rows=341841247,]
+
+Snowflake client: all threads finished, collecting server-side query metrics
+waiting for metrics to show up in stats...
+querying client metrics for query tag: query18---1 threads
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1926, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833223003}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1934, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833225167}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1810, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833227173}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1823, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833229129}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1994, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833231007}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1811, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833233062}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1825, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833234949}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1891, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833236853}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1839, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833238828}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1875, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833240735}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1965, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833242684}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1845, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833244729}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1834, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833246638}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1862, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833248531}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1868, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833250470}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1838, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833252397}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1866, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833254308}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1860, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833256244}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=2071, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833258180}
+		 metric: {query_tag=query18---1 threads, execution_status=SUCCESS, total_elapsed_time=1800, query_text=with Data as ( 
+select 
+  ClientRequestId, Message, Properties 
+from 
+  logs_c 
+where 
+  Timestamp between  
+    to_timestamp('2014-03-08 12:00:00') 
+    and timestampadd(day, 3, timestamp '2014-03-08 12:00:00') 
+  and Source = 'IMAGINEFIRST0' 
+), 
+Data2 as ( 
+select 
+  distinct regexp_substr(Message, '^\\$\\$IngestionCommand table=([^ ]*) ', 1, 1, 'e', 1) as icTable, 
+  ClientRequestId 
+from 
+  Data 
+where 
+  startswith(lower(Message), '$$ingestioncommand') 
+) 
+select 
+  Format as "Format",
+  icTable as "Table",
+  RowCount as "Rows" 
+from ( 
+select 
+  *, 
+  row_number() over (partition by Format order by RowCount desc nulls last) as rownum 
+from ( 
+select 
+  l.Properties:format::string as Format,
+  icTable, 
+  sum(cast(l.Properties:rowCount as int)) as RowCount   
+from 
+  Data l 
+inner join 
+  Data2 d 
+  on l.ClientRequestId = d.ClientRequestId 
+where 
+  startswith(lower(l.Message), 'ingestioncompletionevent') 
+group by 
+  Format,
+  icTable 
+) 
+) 
+where 
+  rownum <= 10 
+;
+, start_ms=1794833260329}
+query, start_time, duration_ms
+ServerSide-query18-1clients,1794833223003,1926
+ServerSide-query18-1clients,1794833225167,1934
+ServerSide-query18-1clients,1794833227173,1810
+ServerSide-query18-1clients,1794833229129,1823
+ServerSide-query18-1clients,1794833231007,1994
+ServerSide-query18-1clients,1794833233062,1811
+ServerSide-query18-1clients,1794833234949,1825
+ServerSide-query18-1clients,1794833236853,1891
+ServerSide-query18-1clients,1794833238828,1839
+ServerSide-query18-1clients,1794833240735,1875
+ServerSide-query18-1clients,1794833242684,1965
+ServerSide-query18-1clients,1794833244729,1845
+ServerSide-query18-1clients,1794833246638,1834
+ServerSide-query18-1clients,1794833248531,1862
+ServerSide-query18-1clients,1794833250470,1868
+ServerSide-query18-1clients,1794833252397,1838
+ServerSide-query18-1clients,1794833254308,1866
+ServerSide-query18-1clients,1794833256244,1860
+ServerSide-query18-1clients,1794833258180,2071
+ServerSide-query18-1clients,1794833260329,1800
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794833278307,16068373
+QUERY-query18 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query18,1794833225063,2005416
+QUERY-query18,1794833227229,2166970
+QUERY-query18,1794833229139,1910634
+QUERY-query18,1794833231063,1923468
+QUERY-query18,1794833233120,2056982
+QUERY-query18,1794833234996,1875681
+QUERY-query18,1794833236911,1914298
+QUERY-query18,1794833238884,1973453
+QUERY-query18,1794833240787,1902830
+QUERY-query18,1794833242735,1949313
+QUERY-query18,1794833244780,2044046
+QUERY-query18,1794833246695,1914508
+QUERY-query18,1794833248588,1893433
+QUERY-query18,1794833250518,1929958
+QUERY-query18,1794833252455,1936340
+QUERY-query18,1794833254364,1909246
+QUERY-query18,1794833256293,1930170
+QUERY-query18,1794833258234,1940849
+QUERY-query18,1794833260385,2150732
+QUERY-query18,1794833262239,1853506
+[OVERALL], RunTime(ms), 57471
+[OVERALL], Throughput(ops/sec), 0.3480016008073637
+[TOTAL_GCS_G1_Young_Generation], Count, 3
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 13
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.02262010405247864
+[TOTAL_GCS_G1_Concurrent_GC], Count, 2
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 1
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.0017400080040368185
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 5
+[TOTAL_GC_TIME], Time(ms), 14
+[TOTAL_GC_TIME_%], Time(%), 0.02436011205651546
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.6068373E7
+[CLEANUP], Min, 16068373
+[CLEANUP], Max, 16068373
+[CLEANUP], p1, 16068373
+[CLEANUP], p5, 16068373
+[CLEANUP], p50, 16068373
+[CLEANUP], p90, 16068373
+[CLEANUP], p95, 16068373
+[CLEANUP], p99, 16068373
+[CLEANUP], p99.9, 16068373
+[CLEANUP], p99.99, 16068373
+[QUERY-query18], Total Operations, 20
+[QUERY-query18], Below is a summary of latency in microseconds:, -1
+[QUERY-query18], Average, 1959091.65
+[QUERY-query18], Min, 1853506
+[QUERY-query18], Max, 2166970
+[QUERY-query18], p1, 1853506
+[QUERY-query18], p5, 1875681
+[QUERY-query18], p50, 1930170
+[QUERY-query18], p90, 2150732
+[QUERY-query18], p95, 2166970
+[QUERY-query18], p99, 2166970
+[QUERY-query18], p99.9, 2166970
+[QUERY-query18], p99.99, 2166970
+[QUERY-query18], Return=OK, 20

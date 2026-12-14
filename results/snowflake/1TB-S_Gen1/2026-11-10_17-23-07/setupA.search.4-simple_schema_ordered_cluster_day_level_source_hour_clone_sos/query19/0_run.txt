@@ -1,0 +1,1059 @@
+using warehouse GEN1_SMALL_DEFAULT
+using cache: false
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupA.search.4 -p snowflake.database=simple_schema_ordered_cluster_day_level_source_hour_clone_sos -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+Command line: -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=19 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setupA.search.4 -p snowflake.database=simple_schema_ordered_cluster_day_level_source_hour_clone_sos -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setupA.search.4/query01
+searching for resource setupA.search.4/query02
+searching for resource setupA.search.4/query03
+searching for resource setupA.search.4/query04
+searching for resource setupA.search.4/query05
+searching for resource setupA.search.4/query06
+searching for resource setupA.search.4/query07
+searching for resource setupA.search.4/query08
+searching for resource setupA.search.4/query09
+searching for resource setupA.search.4/query10
+searching for resource setupA.search.4/query11
+searching for resource setupA.search.4/query12
+searching for resource setupA.search.4/query13
+searching for resource setupA.search.4/query14
+searching for resource setupA.search.4/query15
+searching for resource setupA.search.4/query16
+searching for resource setupA.search.4/query17
+searching for resource setupA.search.4/query18
+searching for resource setupA.search.4/query19
+queryid: 19
+query for queryid: select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+
+Starting test.
+initializing Snowflake client
+Snowflake client: debugging is set to: true
+Snowflake client: using user: <redacted>
+Snowflake client: using password: null
+Snowflake client: using account: <redacted>
+Snowflake client: using database: simple_schema_ordered_cluster_day_level_source_hour_clone_sos
+Snowflake client: using warehouse: GEN1_SMALL_DEFAULT
+Snowflake client: using queryTimeout: null
+Snowflake client: using token: ******
+Nov. 10, 2026 5:55:56 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Opening session with server: https://<redacted-host>/, account: <redacted>, user: <redacted>, password is provided, role: null, database: simple_schema_ordered_cluster_day_level_source_hour_clone_sos, schema: null, warehouse: GEN1_SMALL_DEFAULT, validate default parameters: null, authenticator: snowflake, ocsp mode: FAIL_OPEN, passcode in password: null, passcode is not provided, private key is not provided, disable socks proxy: null, application: null, app id: JDBC, app version: 4.1.0, login timeout: null, retry timeout: null, network timeout: null, query timeout: null, connection timeout: null, socket timeout: null, tracing: null, private key file: null, private key base 64: not provided, private key pwd is not provided, enable_diagnostics: null, diagnostics_allowlist_path: null, session parameters: client store temporary credential: null, gzip disabled: null, browser response timeout: null
+Nov. 10, 2026 5:55:56 PM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Connecting to GLOBAL Snowflake domain
+Snowflake client: disabling Snowflake cache via 'alter session set USE_CACHED_RESULT = FALSE'
+Snowflake client: server version: 10.41.100
+Snowflake client: current database: SIMPLE_SCHEMA_ORDERED_CLUSTER_DAY_LEVEL_SOURCE_HOUR_CLONE_SOS
+Snowflake client: current schema: null
+Snowflake client: current role: SYSADMIN
+Snowflake client: current warehouse: GEN1_SMALL_DEFAULT vs GEN1_SMALL_DEFAULT
+Snowflake client: warehouse GEN1_SMALL_DEFAULT:	name=GEN1_SMALL_DEFAULT
+	state=STARTED
+	type=STANDARD
+	size=Small
+	min_cluster_count=1
+	max_cluster_count=1
+	started_clusters=1
+	running=0
+	queued=0
+	is_default=N
+	is_current=Y
+	auto_suspend=null
+	auto_resume=false
+	available= 100
+	provisioning=0
+	quiescing=0
+	other=0
+	created_on=2026-10-16 07:30:00.266 -0700
+	resumed_on=2026-11-10 08:22:46.757 -0800
+	updated_on=2026-11-10 08:22:46.757 -0800
+	owner=SYSADMIN
+	comment=
+	enable_query_acceleration=false
+	query_acceleration_max_scale_factor=8
+	resource_monitor=null
+	actives=2
+	pendings=0
+	failed=0
+	suspended=0
+	uuid=93609556
+	scaling_policy=STANDARD
+	owner_role_type=ROLE
+	resource_constraint=STANDARD_GEN_1
+	generation=1
+	query_throughput_multiplier=null
+	max_query_performance_level=null
+	disabled_reasons=null
+	tables=null
+
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[Count=0,]
+
+Raw data measurement: will output to stdout.
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+	[Count=0,]
+
+Snowflake client: all threads finished, collecting server-side query metrics
+waiting for metrics to show up in stats...
+querying client metrics for query tag: query19---1 threads
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1246, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329757878}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1242, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329759185}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1301, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329760473}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1360, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329761830}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1231, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329763240}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1221, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329764520}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1224, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329765787}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1239, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329767053}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1239, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329768339}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1224, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329769624}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1277, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329770893}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1167, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329772234}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1310, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329773454}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1165, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329774806}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1319, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329776015}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1243, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329777391}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1306, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329778679}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1226, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329780034}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1321, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329781303}
+		 metric: {query_tag=query19---1 threads, execution_status=SUCCESS, total_elapsed_time=1249, query_text=select
+  coalesce(sum(Downloads * Completions - SameRequestPairs), 0) as "Count"
+from (
+  select
+    Path,
+    sum(D) as Downloads,
+    sum(C) as Completions,
+    sum(D * C) as SameRequestPairs
+  from (
+    select
+      Path,
+      ClientRequestId,
+      sum(iff(IsDownload, 1, 0)) as D,
+      sum(iff(IsDownload, 0, 1)) as C
+    from (
+      select
+        regexp_substr(Message, 'path:(.*)', 1, 1, 'e', 1) as Path,
+        ClientRequestId,
+        Message ILIKE 'downloading file path:%' as IsDownload
+      from
+        logs_c
+      where
+        Timestamp between
+          to_timestamp('2014-03-08 12:00:00')
+          and timestampadd(day, 3, timestamp '2014-03-08 12:00:00')
+        and Source in ('IMAGINEFIRST0')
+        and ClientRequestId is not null
+        and (Message ILIKE 'downloading file path:%' or Message ILIKE 'ingestioncompletionevent%')
+    )
+    where
+      Path is not null
+    group by
+      Path,
+      ClientRequestId
+  )
+  group by
+    Path
+)
+;
+, start_ms=1794329782675}
+query, start_time, duration_ms
+ServerSide-query19-1clients,1794329757878,1246
+ServerSide-query19-1clients,1794329759185,1242
+ServerSide-query19-1clients,1794329760473,1301
+ServerSide-query19-1clients,1794329761830,1360
+ServerSide-query19-1clients,1794329763240,1231
+ServerSide-query19-1clients,1794329764520,1221
+ServerSide-query19-1clients,1794329765787,1224
+ServerSide-query19-1clients,1794329767053,1239
+ServerSide-query19-1clients,1794329768339,1239
+ServerSide-query19-1clients,1794329769624,1224
+ServerSide-query19-1clients,1794329770893,1277
+ServerSide-query19-1clients,1794329772234,1167
+ServerSide-query19-1clients,1794329773454,1310
+ServerSide-query19-1clients,1794329774806,1165
+ServerSide-query19-1clients,1794329776015,1319
+ServerSide-query19-1clients,1794329777391,1243
+ServerSide-query19-1clients,1794329778679,1306
+ServerSide-query19-1clients,1794329780034,1226
+ServerSide-query19-1clients,1794329781303,1321
+ServerSide-query19-1clients,1794329782675,1249
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1794329800414,16397667
+QUERY-query19 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query19,1794329759223,1310570
+QUERY-query19,1794329760522,1298171
+QUERY-query19,1794329761872,1350850
+QUERY-query19,1794329763284,1412342
+QUERY-query19,1794329764568,1283498
+QUERY-query19,1794329765834,1266076
+QUERY-query19,1794329767103,1269014
+QUERY-query19,1794329768390,1286836
+QUERY-query19,1794329769671,1280787
+QUERY-query19,1794329770943,1272363
+QUERY-query19,1794329772263,1320460
+QUERY-query19,1794329773494,1230420
+QUERY-query19,1794329774856,1362213
+QUERY-query19,1794329776060,1204206
+QUERY-query19,1794329777427,1367236
+QUERY-query19,1794329778726,1297917
+QUERY-query19,1794329780077,1351657
+QUERY-query19,1794329781349,1272658
+QUERY-query19,1794329782721,1371064
+QUERY-query19,1794329784016,1295591
+[OVERALL], RunTime(ms), 44272
+[OVERALL], Throughput(ops/sec), 0.45175280086736536
+[TOTAL_GCS_G1_Young_Generation], Count, 3
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 10
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.022587640043368266
+[TOTAL_GCS_G1_Concurrent_GC], Count, 2
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 1
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.002258764004336827
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 5
+[TOTAL_GC_TIME], Time(ms), 11
+[TOTAL_GC_TIME_%], Time(%), 0.024846404047705096
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.6397667E7
+[CLEANUP], Min, 16397667
+[CLEANUP], Max, 16397667
+[CLEANUP], p1, 16397667
+[CLEANUP], p5, 16397667
+[CLEANUP], p50, 16397667
+[CLEANUP], p90, 16397667
+[CLEANUP], p95, 16397667
+[CLEANUP], p99, 16397667
+[CLEANUP], p99.9, 16397667
+[CLEANUP], p99.99, 16397667
+[QUERY-query19], Total Operations, 20
+[QUERY-query19], Below is a summary of latency in microseconds:, -1
+[QUERY-query19], Average, 1305196.45
+[QUERY-query19], Min, 1204206
+[QUERY-query19], Max, 1412342
+[QUERY-query19], p1, 1204206
+[QUERY-query19], p5, 1230420
+[QUERY-query19], p50, 1297917
+[QUERY-query19], p90, 1371064
+[QUERY-query19], p95, 1412342
+[QUERY-query19], p99, 1412342
+[QUERY-query19], p99.9, 1412342
+[QUERY-query19], p99.99, 1412342
+[QUERY-query19], Return=OK, 20

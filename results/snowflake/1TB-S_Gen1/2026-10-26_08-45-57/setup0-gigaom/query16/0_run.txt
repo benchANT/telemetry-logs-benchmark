@@ -1,0 +1,1055 @@
+using warehouse GEN1_SMALL_DEFAULT
+using cache: false
+/c/Program Files/Java/jdk-21//bin/java --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED -classpath <redacted> site.ycsb.Client -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=16 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setup0 -p snowflake.database=gigaom -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+Command line: -t -db site.ycsb.db.SnowflakeClient -threads 1 -p operationcount=20 -p workload=site.ycsb.workloads.AnalyticsQueryWorkload -p debug=true -p measurementtype=raw -p printqueryresults=true -p analytics.queryid=16 -p snowflake.user=<redacted> -p snowflake.token=<redacted> -p snowflake.account=<redacted> -p analytics.searchprefix=setup0 -p snowflake.database=gigaom -p snowflake.warehouse=GEN1_SMALL_DEFAULT -p snowflake.usecache=false
+YCSB Client 0.18.0-SNAPSHOT
+
+Loading workload...
+Initializing AnalyticsQueryWorkload
+running 20 iterations per thread
+searching for resource setup0/query01
+searching for resource setup0/query02
+searching for resource setup0/query03
+searching for resource setup0/query04
+searching for resource setup0/query05
+searching for resource setup0/query06
+searching for resource setup0/query07
+searching for resource setup0/query08
+searching for resource setup0/query09
+searching for resource setup0/query10
+searching for resource setup0/query11
+searching for resource setup0/query12
+searching for resource setup0/query13
+searching for resource setup0/query14
+searching for resource setup0/query15
+searching for resource setup0/query16
+searching for resource setup0/query17
+searching for resource setup0/query18
+searching for resource setup0/query19
+queryid: 16
+query for queryid: with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+
+Starting test.
+initializing Snowflake client
+Snowflake client: debugging is set to: true
+Snowflake client: using user: <redacted>
+Snowflake client: using password: null
+Snowflake client: using account: <redacted>
+Snowflake client: using database: gigaom
+Snowflake client: using warehouse: GEN1_SMALL_DEFAULT
+Snowflake client: using queryTimeout: null
+Snowflake client: using token: ******
+Okt. 26, 2026 9:49:05 AM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Opening session with server: https://<redacted-host>/, account: <redacted>, user: <redacted>, password is provided, role: null, database: gigaom, schema: null, warehouse: GEN1_SMALL_DEFAULT, validate default parameters: null, authenticator: snowflake, ocsp mode: FAIL_OPEN, passcode in password: null, passcode is not provided, private key is not provided, disable socks proxy: null, application: null, app id: JDBC, app version: 4.1.0, login timeout: null, retry timeout: null, network timeout: null, query timeout: null, connection timeout: null, socket timeout: null, tracing: null, private key file: null, private key base 64: not provided, private key pwd is not provided, enable_diagnostics: null, diagnostics_allowlist_path: null, session parameters: client store temporary credential: null, gzip disabled: null, browser response timeout: null
+Okt. 26, 2026 9:49:05 AM net.snowflake.client.internal.core.SFSession open
+INFORMATION: Connecting to GLOBAL Snowflake domain
+Snowflake client: disabling Snowflake cache via 'alter session set USE_CACHED_RESULT = FALSE'
+Snowflake client: server version: 10.38.102
+Snowflake client: current database: GIGAOM
+Snowflake client: current schema: null
+Snowflake client: current role: SYSADMIN
+Snowflake client: current warehouse: GEN1_SMALL_DEFAULT vs GEN1_SMALL_DEFAULT
+Snowflake client: warehouse GEN1_SMALL_DEFAULT:	name=GEN1_SMALL_DEFAULT
+	state=STARTED
+	type=STANDARD
+	size=Small
+	min_cluster_count=1
+	max_cluster_count=1
+	started_clusters=1
+	running=0
+	queued=0
+	is_default=N
+	is_current=Y
+	auto_suspend=null
+	auto_resume=false
+	available= 100
+	provisioning=0
+	quiescing=0
+	other=0
+	created_on=2026-10-16 07:30:00.266 -0700
+	resumed_on=2026-10-26 00:43:56.413 -0700
+	updated_on=2026-10-26 00:43:56.414 -0700
+	owner=SYSADMIN
+	comment=
+	enable_query_acceleration=false
+	query_acceleration_max_scale_factor=8
+	resource_monitor=null
+	actives=2
+	pendings=0
+	failed=0
+	suspended=0
+	uuid=93609556
+	scaling_policy=STANDARD
+	owner_role_type=ROLE
+	resource_constraint=STANDARD_GEN_1
+	generation=1
+	query_throughput_multiplier=null
+	max_query_performance_level=null
+	disabled_reasons=null
+	tables=null
+
+DBWrapper: report latency for each error is false and specific error codes to track for latency are: []
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+Raw data measurement: will output to stdout.
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+	[SOURCE=PRODUCEDSTREAM63,FIRSTERRORTIME=2014-03-08 00:10:54.73465,FIRSTERRORCOMPONENT=INFOSERVICETRACE,LASTERRORTIME=2014-03-08 02:59:39.684455,LASTERRORCOMPONENT=CLOUDSTORAGE,ERRORS=1064,]
+	[SOURCE=LATERYEARS87,FIRSTERRORTIME=2014-03-08 00:02:05.5299379,FIRSTERRORCOMPONENT=COMMON1,LASTERRORTIME=2014-03-08 02:45:06.4363856,LASTERRORCOMPONENT=MONITOREDUTILS,ERRORS=1002,]
+	[SOURCE=EVENTHOSE35,FIRSTERRORTIME=2014-03-08 00:12:34.2296146,FIRSTERRORCOMPONENT=EXTERNALSERVICESWATCHDOG1,LASTERRORTIME=2014-03-08 02:59:43.5715138,LASTERRORCOMPONENT=FABRICHOST,ERRORS=918,]
+	[SOURCE=INTERNALFIRST79,FIRSTERRORTIME=2014-03-08 00:12:45.051968,FIRSTERRORCOMPONENT=DIRECTORYSERVICE1,LASTERRORTIME=2014-03-08 02:59:34.2756165,LASTERRORCOMPONENT=EXTERNALDATASOURCETRACE,ERRORS=912,]
+	[SOURCE=ABOUTMORE97,FIRSTERRORTIME=2014-03-08 00:08:09.964679,FIRSTERRORCOMPONENT=ENGINE,LASTERRORTIME=2014-03-08 02:59:22.64675,LASTERRORCOMPONENT=COMMON2,ERRORS=901,]
+
+Snowflake client: all threads finished, collecting server-side query metrics
+waiting for metrics to show up in stats...
+querying client metrics for query tag: query16---1 threads
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=738, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004546789}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=817, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004547611}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=441, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004548495}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=493, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004548996}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=550, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004549553}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=576, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004550180}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=500, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004550827}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=524, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004551398}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=452, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004551994}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=597, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004552510}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=505, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004553182}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=650, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004553764}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=460, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004554486}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=562, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004555022}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=562, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004555659}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=408, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004556282}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=556, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004556748}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=479, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004557377}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=535, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004557931}
+		 metric: {query_tag=query16---1 threads, execution_status=SUCCESS, total_elapsed_time=489, query_text=with ArgMax as (
+  select 
+    Source,
+    min(Timestamp) as MinTS,
+    max(Timestamp) as MaxTS,
+    count(*) as Errors
+  from 
+    logs_c 
+  where 
+    Timestamp between 
+        to_timestamp('2014-03-08 00:00:00')
+        and timestampadd(hour, 3, timestamp '2014-03-08 00:00:00') 
+    and Level = 'Error'
+  group by
+    Source
+)
+select 
+  ArgMax.Source,
+  MinTS as FirstErrorTime,
+  FirstComp.Component as FirstErrorComponent,
+  MaxTS as LastErrorTime,
+  LastComp.Component as LastErrorComponent,
+  Errors 
+from 
+  ArgMax 
+left join 
+  logs_c FirstComp  
+    on FirstComp.Source = ArgMax.Source and FirstComp.Timestamp = ArgMax.MinTS 
+left join 
+  logs_c LastComp  
+    on LastComp.Source = ArgMax.Source and LastComp.Timestamp = ArgMax.MaxTS 
+order by 
+  Errors desc 
+limit 5 
+;
+, start_ms=1793004559058}
+query, start_time, duration_ms
+ServerSide-query16-1clients,1793004546789,738
+ServerSide-query16-1clients,1793004547611,817
+ServerSide-query16-1clients,1793004548495,441
+ServerSide-query16-1clients,1793004548996,493
+ServerSide-query16-1clients,1793004549553,550
+ServerSide-query16-1clients,1793004550180,576
+ServerSide-query16-1clients,1793004550827,500
+ServerSide-query16-1clients,1793004551398,524
+ServerSide-query16-1clients,1793004551994,452
+ServerSide-query16-1clients,1793004552510,597
+ServerSide-query16-1clients,1793004553182,505
+ServerSide-query16-1clients,1793004553764,650
+ServerSide-query16-1clients,1793004554486,460
+ServerSide-query16-1clients,1793004555022,562
+ServerSide-query16-1clients,1793004555659,562
+ServerSide-query16-1clients,1793004556282,408
+ServerSide-query16-1clients,1793004556748,556
+ServerSide-query16-1clients,1793004557377,479
+ServerSide-query16-1clients,1793004557931,535
+ServerSide-query16-1clients,1793004559058,489
+Raw data measurement: will output to stdout.
+CLEANUP latency raw data: op, timestamp(ms), latency(us)
+CLEANUP,1793004575508,15819854
+QUERY-query16 latency raw data: op, timestamp(ms), latency(us)
+QUERY-query16,1793004547698,824462
+QUERY-query16,1793004548578,880340
+QUERY-query16,1793004549082,503026
+QUERY-query16,1793004549637,555951
+QUERY-query16,1793004550255,617544
+QUERY-query16,1793004550907,652191
+QUERY-query16,1793004551482,574908
+QUERY-query16,1793004552076,593294
+QUERY-query16,1793004552595,520270
+QUERY-query16,1793004553255,659847
+QUERY-query16,1793004553834,578679
+QUERY-query16,1793004554570,735984
+QUERY-query16,1793004555106,536207
+QUERY-query16,1793004555742,635780
+QUERY-query16,1793004556370,627513
+QUERY-query16,1793004556831,463930
+QUERY-query16,1793004557458,630736
+QUERY-query16,1793004558012,554376
+QUERY-query16,1793004558615,600903
+QUERY-query16,1793004559687,1068087
+[OVERALL], RunTime(ms), 30591
+[OVERALL], Throughput(ops/sec), 0.6537870615540519
+[TOTAL_GCS_G1_Young_Generation], Count, 3
+[TOTAL_GC_TIME_G1_Young_Generation], Time(ms), 16
+[TOTAL_GC_TIME_%_G1_Young_Generation], Time(%), 0.052302964924324145
+[TOTAL_GCS_G1_Concurrent_GC], Count, 2
+[TOTAL_GC_TIME_G1_Concurrent_GC], Time(ms), 2
+[TOTAL_GC_TIME_%_G1_Concurrent_GC], Time(%), 0.006537870615540518
+[TOTAL_GCS_G1_Old_Generation], Count, 0
+[TOTAL_GC_TIME_G1_Old_Generation], Time(ms), 0
+[TOTAL_GC_TIME_%_G1_Old_Generation], Time(%), 0.0
+[TOTAL_GCs], Count, 5
+[TOTAL_GC_TIME], Time(ms), 18
+[TOTAL_GC_TIME_%], Time(%), 0.05884083553986466
+[CLEANUP], Total Operations, 1
+[CLEANUP], Below is a summary of latency in microseconds:, -1
+[CLEANUP], Average, 1.5819854E7
+[CLEANUP], Min, 15819854
+[CLEANUP], Max, 15819854
+[CLEANUP], p1, 15819854
+[CLEANUP], p5, 15819854
+[CLEANUP], p50, 15819854
+[CLEANUP], p90, 15819854
+[CLEANUP], p95, 15819854
+[CLEANUP], p99, 15819854
+[CLEANUP], p99.9, 15819854
+[CLEANUP], p99.99, 15819854
+[QUERY-query16], Total Operations, 20
+[QUERY-query16], Below is a summary of latency in microseconds:, -1
+[QUERY-query16], Average, 640701.4
+[QUERY-query16], Min, 463930
+[QUERY-query16], Max, 1068087
+[QUERY-query16], p1, 463930
+[QUERY-query16], p5, 503026
+[QUERY-query16], p50, 617544
+[QUERY-query16], p90, 880340
+[QUERY-query16], p95, 1068087
+[QUERY-query16], p99, 1068087
+[QUERY-query16], p99.9, 1068087
+[QUERY-query16], p99.99, 1068087
+[QUERY-query16], Return=OK, 20
