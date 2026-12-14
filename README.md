@@ -65,6 +65,11 @@ each execution (`ServerSide-…` lines). Credentials and host names are redacted
 compute setting in place of the cluster shape (`1TB_50-slots-compute`, `1TB_50-slots-compute_BI-50`). Project,
 account and path names are redacted.
 
+`results/snowflake/` holds the run files of our
+[Snowflake tuning article](https://benchant.com/blog/snowflake-telemetry-benchmark) in the same
+layout, with the warehouse in place of the cluster shape (`1TB-S_Gen1`: Gen1 Small, `1TB-XS_Gen2`:
+Gen2 X-Small). User, account and host names and tokens are redacted.
+
 License
 -------
 
