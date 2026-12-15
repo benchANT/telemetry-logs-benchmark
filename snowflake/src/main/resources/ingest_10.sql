@@ -1,4 +1,4 @@
--- same as ingest_06.sql but targets the VARIANT schema (schema_10.sql)
+-- same as ingest_08.sql but targets the VARIANT schema (schema_10.sql)
 -- TRY_PARSE_JSON converts the varchar JSON string to VARIANT; empty strings and NULLs become NULL
 -- (JSON objects, arrays, and primitives are stored as-is; rowCount/compressedSize are
 --  already JSON numbers in the source data, so no field conversion is needed)
