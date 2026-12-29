@@ -1,0 +1,13 @@
+// Table with a declared shredding schema for Properties.
+// Database: declared_shredding. Load with ingest_01.sh.
+
+.create-merge table Logs (Timestamp: datetime, Source: string, Node: string, Level: string, Component: string, ClientRequestId: string, Message: string, Properties: dynamic) with (primaryDatetimeColumn = "Timestamp")
+
+// The data is from 2014: keep all of it (15 years).
+.alter table Logs policy retention '{"SoftDeletePeriod": "5475.00:00:00"}'
+
+// Keep all of it in the hot cache.
+.alter table Logs policy caching hot = 5475d
+
+// Declared shredding schema for Properties: fixed types, durations as timespans.
+.alter column Logs.Properties shredding_schema struct<size: long, format: string, rowCount: long, cpuTime: timespan, duration: timespan, compressedSize: long, OriginalSize: long, downloadDuration: timespan>

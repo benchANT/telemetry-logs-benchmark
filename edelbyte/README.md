@@ -19,3 +19,7 @@ LICENSE file.
 
 The Edelbyte binding is not available yet. We will publish it here once the Edelbyte drivers are
 publicly available.
+
+This folder already holds the query set `setupA` and, in `src/main/resources`, the schema and load
+files of the two tables it ran on. The load scripts call Edelbyte's data loader, whose code is not
+part of this repository yet: we will publish it once its release has been approved.
