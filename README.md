@@ -50,6 +50,7 @@ parameters, the query sets and the schema and load files of its tables:
 
 * [BigQuery](bigquery/README.md)
 * [ClickHouse](clickhouse/README.md)
+* [Edelbyte](edelbyte/README.md) (query set, schema and load files; the binding itself is not yet available)
 * [Snowflake](snowflake/README.md)
 
 Results
@@ -69,6 +70,12 @@ account and path names are redacted.
 [Snowflake tuning article](https://benchant.com/blog/snowflake-telemetry-benchmark) in the same
 layout, with the warehouse in place of the cluster shape (`1TB-S_Gen1`: Gen1 Small, `1TB-XS_Gen2`:
 Gen2 X-Small). User, account and host names and tokens are redacted.
+
+`results/edelbyte/` holds the Edelbyte run files of our
+[comparison article](https://benchant.com/blog/edelbyte-new-on-the-market) and its
+[technical companion](https://benchant.com/blog/edelbyte-snowflake-bigquery-clickhouse-technical-companion)
+in the same layout, with the cluster size in place of the cluster shape (`1TB_12cores-300GB`:
+12 cores, 300 GB of hot cache). Host names, service accounts and paths are redacted.
 
 License
 -------
